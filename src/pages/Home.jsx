@@ -35,8 +35,9 @@ const BASE_TABS = [
 ]
 
 export default function Home() {
-  const { user, profile, isSemiAdmin, isAdmin, isPremium, canManage, logout, offline } = useAuth()
-  const [tab, setTab] = useState('Communion Fraternelle') // L'onglet par défaut à l'ouverture
+  // ⚠️ On a retiré "logout" d'ici
+  const { user, profile, isSemiAdmin, isAdmin, isPremium, canManage, offline } = useAuth()
+  const [tab, setTab] = useState('Communion Fraternelle')
   const [allUsers, setAllUsers] = useState({})
   const [allBadges, setAllBadges] = useState({})
   const [patriarchesMap, setPatriarchesMap] = useState({})
@@ -143,7 +144,7 @@ export default function Home() {
               <PremiumBadge show={isPremium} />
             </span>
           </button>
-          <button className="logout-btn" onClick={logout}>Déconnexion</button>
+          {/* ❌ LE BOUTON DECONNEXION A ETE RETIRE D'ICI */}
         </div>
       </header>
 
@@ -162,7 +163,6 @@ export default function Home() {
       </nav>
 
       <main className="tab-content">
-        {/* NOUVEAU : Communion Fraternelle */}
         {tab === 'Communion Fraternelle' && (
           <div>
             <h2>🌍 Communion Fraternelle</h2>
@@ -174,7 +174,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* NOUVEAU : Direct Audio */}
         {tab === 'Direct' && <DirectAudio />}
 
         {tab === 'Actualités' && (

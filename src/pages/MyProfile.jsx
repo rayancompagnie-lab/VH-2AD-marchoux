@@ -10,7 +10,8 @@ import Avatar from '../components/Avatar'
 import AvatarPicker from '../components/AvatarPicker'
 
 export default function MyProfile() {
-  const { user, profile } = useAuth()
+  // ⚠️ On récupère "logout" ici
+  const { user, profile, logout } = useAuth()
   const [form, setForm] = useState({
     avatarId: profile?.avatarId || '',
     titre: profile?.titre || '',
@@ -25,7 +26,6 @@ export default function MyProfile() {
   const [sending, setSending] = useState(false)
   const [stats, setStats] = useState(null)
 
-  // Statistiques de présence (5 derniers cultes clôturés)
   useEffect(() => {
     if (!profile?.tribu || !user?.uid) return
 
@@ -97,6 +97,7 @@ export default function MyProfile() {
   return (
     <div className="my-profile">
       <h2>Mon profil</h2>
+      
       <div className="profile-summary">
         <div style={{ marginBottom: 8 }}>
           <Avatar avatarId={form.avatarId || profile.avatarId} size={84} name={profile.prenom} />
@@ -178,6 +179,27 @@ export default function MyProfile() {
           {sending ? 'Enregistrement...' : 'Enregistrer'}
         </button>
       </form>
+
+      {/* ✅ NOUVEAU BOUTON DE DÉCONNEXION ICI */}
+      <div style={{ marginTop: 24, paddingTop: 24, borderTop: '1px solid #ddd6c8' }}>
+        <button
+          type="button"
+          onClick={logout}
+          style={{
+            width: '100%',
+            padding: '14px',
+            backgroundColor: 'var(--color-crimson-dark)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '8px',
+            fontSize: '15px',
+            fontWeight: 'bold',
+            cursor: 'pointer'
+          }}
+        >
+          Se déconnecter
+        </button>
+      </div>
     </div>
   )
 }
