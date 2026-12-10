@@ -164,6 +164,15 @@
         }
       }
     },
+        "demandesTribu": {
+      ".read": "auth != null",
+      "$demandeId": {
+        ".write": "auth != null && (!data.exists() ? newData.child('uid').val() === auth.uid : (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('tribus').child(newData.child('tribuDemandee').val()).child('patriarcheUid').val() === auth.uid || root.child('tribus').child(data.child('tribuDemandee').val()).child('patriarcheUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['uid', 'nomComplet', 'tribuActuelle', 'tribuDemandee', 'statut', 'createdAt'])",
+        "statut": { ".validate": "newData.val() === 'en_attente' || newData.val() === 'acceptee' || newData.val() === 'refusee'" },
+        "$other": { ".validate": false }
+      }
+    },
     "$other": {
       ".read": false,
       ".write": false
