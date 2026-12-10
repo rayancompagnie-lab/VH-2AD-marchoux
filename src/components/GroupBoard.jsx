@@ -1,16 +1,8 @@
-import { useEffect, useState } from 'react'
-import { onValue, push, ref, remove, set } from 'firebase/database'
-import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
-import { cleanupExpiredPosts, computeExpiresAt, isExpired } from '../utils/ttl'
 import PostComposer from './PostComposer'
 import PostFeed from './PostFeed'
 
-const EXTEND_HOURS = 24
-
 export default function GroupBoard({ groupPath, title }) {
-  const { user, profile, isAdmin } = useAuth()
-  
   const basePath = `groupes/${groupPath}`
   const isBadgeGroup = groupPath.startsWith('badge-')
 
