@@ -35,7 +35,6 @@ const BASE_TABS = [
 ]
 
 export default function Home() {
-  // ⚠️ On a retiré "logout" d'ici
   const { user, profile, isSemiAdmin, isAdmin, isPremium, canManage, offline } = useAuth()
   const [tab, setTab] = useState('Communion Fraternelle')
   const [allUsers, setAllUsers] = useState({})
@@ -47,12 +46,9 @@ export default function Home() {
       try {
         const cachedUsers = await idbGet('cache-all-users')
         if (cachedUsers) setAllUsers(cachedUsers)
-
         const cachedBadges = await idbGet('cache-all-badges')
         if (cachedBadges) setAllBadges(cachedBadges)
-      } catch (e) {
-        console.warn('Erreur lecture cache users/badges:', e)
-      }
+      } catch (e) { console.warn(e) }
 
       if (!navigator.onLine) return
 
@@ -66,13 +62,10 @@ export default function Home() {
         const badgesData = badgesSnap.val() || {}
         setAllBadges(badgesData)
         await idbSet('cache-all-badges', badgesData)
-      } catch (err) {
-        console.warn('Erreur chargement Firebase:', err)
-      }
+      } catch (err) { console.warn(err) }
     }
 
     loadData()
-
     const handleOnline = () => loadData()
     window.addEventListener('online', handleOnline)
     return () => window.removeEventListener('online', handleOnline)
@@ -144,21 +137,14 @@ export default function Home() {
               <PremiumBadge show={isPremium} />
             </span>
           </button>
-          {/* ❌ LE BOUTON DECONNEXION A ETE RETIRE D'ICI */}
         </div>
       </header>
 
-      {offline && (
-        <div className="offline-banner">
-          📵 Mode hors ligne — Certaines fonctions sont limitées
-        </div>
-      )}
+      {offline && <div className="offline-banner">📵 Mode hors ligne</div>}
 
       <nav className="tabs">
         {visibleTabs.map((t) => (
-          <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>
-            {t}
-          </button>
+          <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>{t}</button>
         ))}
       </nav>
 
@@ -166,11 +152,10 @@ export default function Home() {
         {tab === 'Communion Fraternelle' && (
           <div>
             <h2>🌍 Communion Fraternelle</h2>
-            <p className="muted-small" style={{ marginBottom: 16 }}>
-              Espace de partage ouvert à tous les membres. Publie des textes et des photos.
-            </p>
+            <p className="muted-small" style={{ marginBottom: 16 }}>Espace de partage ouvert à tous les membres.</p>
             <PostComposer basePath="posts/communion" defaultDurationHours={720} />
-            <PostFeed basePath="posts/communion" canDelete={true} />
+            {/* ⚠️ On retire canDelete={true} : la logique interne gère l'auteur et les admins */}
+            <PostFeed basePath="posts/communion" />
           </div>
         )}
 
@@ -178,9 +163,7 @@ export default function Home() {
 
         {tab === 'Actualités' && (
           <div>
-            {canManage('actualites') && (
-              <PostComposer basePath="posts/culte" defaultDurationHours={24} />
-            )}
+            {canManage('actualites') && <PostComposer basePath="posts/culte" defaultDurationHours={24} />}
             <PostFeed basePath="posts/culte" canDelete={canManage('actualites')} />
           </div>
         )}
@@ -192,9 +175,7 @@ export default function Home() {
         
         {tab === 'Infos travail' && (
           <div>
-            {canManage('infosTravail') && (
-              <PostComposer basePath="posts/travail" defaultDurationHours={168} />
-            )}
+            {canManage('infosTravail') && <PostComposer basePath="posts/travail" defaultDurationHours={168} />}
             <PostFeed basePath="posts/travail" canDelete={canManage('infosTravail')} />
           </div>
         )}

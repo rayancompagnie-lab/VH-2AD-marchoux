@@ -3,6 +3,7 @@ import { onValue, ref } from 'firebase/database'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 import { findTribu, findStatut } from '../utils/groups'
+import { listenAllPatriarches, getTribuOfPatriarche } from '../utils/patriarches'
 import Badge from './Badge'
 import PremiumBadge from './PremiumBadge'
 import Avatar from './Avatar'
@@ -20,6 +21,7 @@ export default function ServiceDirectory() {
   const { user } = useAuth()
   const [members, setMembers] = useState([])
   const [badges, setBadges] = useState({})
+  const [patriarchesMap, setPatriarchesMap] = useState({})
   const [selected, setSelected] = useState(null)
 
   useEffect(() => {
@@ -36,9 +38,12 @@ export default function ServiceDirectory() {
       setMembers(list)
     })
     const unsubBadges = onValue(ref(db, 'badges'), (snap) => setBadges(snap.val() || {}))
+    const unsubPatriarches = listenAllPatriarches(setPatriarchesMap)
+    
     return () => {
       unsubUsers()
       unsubBadges()
+      unsubPatriarches()
     }
   }, [])
 
@@ -46,17 +51,21 @@ export default function ServiceDirectory() {
     <div className="service-directory">
       <h2>Annuaire des services</h2>
       {members.length === 0 && <p>Aucun membre n'a encore publié son service.</p>}
+      
       <div className="member-grid">
         {members.map((m) => {
           const premium = !!m.premium || m.role === 'admin'
           const tribu = findTribu(m.tribu)
           const statut = findStatut(m.statutRelationnel)
+          const isPatriarche = !!getTribuOfPatriarche(m.uid, patriarchesMap)
+          
           return (
             <div key={m.uid} className="member-card">
               <div className="member-card-body" onClick={() => setSelected(m)} role="button" tabIndex={0}>
                 <Avatar avatarId={m.avatarId} size={64} name={m.prenom} />
                 <h3>
                   {m.prenom} {m.nom}{' '}
+                  {isPatriarche && <span className="badge-pill" style={{ background: 'var(--color-gold)', color: 'var(--color-teal-dark)' }}>👑</span>}
                   <PremiumBadge show={premium} canRequest={!premium && m.uid === user?.uid} name={`${m.prenom} ${m.nom}`} />
                 </h3>
                 <p className="titre">{orAucun(m.titre)}</p>
@@ -66,15 +75,13 @@ export default function ServiceDirectory() {
                 <div className="badges">
                   {tribu && <span className="badge-pill" style={{ background: tribu.color }}>{tribu.label}</span>}
                   {statut && <span className="badge-pill" style={{ background: statut.color }}>{statut.label}</span>}
-                  {Object.keys(m.badges || {}).map((bId) => (
-                    <Badge key={bId} badge={badges[bId]} />
-                  ))}
+                  {Object.keys(m.badges || {}).map((bId) => <Badge key={bId} badge={badges[bId]} />)}
                 </div>
                 <p className="see-more">Voir la fiche complète →</p>
               </div>
-              <a className="contact-btn" href={toWhatsappLink(m.contact)} target="_blank" rel="noreferrer">
-                Contacter sur WhatsApp
-              </a>
+              {m.contact && (
+                <a className="contact-btn" href={toWhatsappLink(m.contact)} target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
+              )}
             </div>
           )
         })}
@@ -85,32 +92,25 @@ export default function ServiceDirectory() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={() => setSelected(null)}>✕</button>
             <h3>{selected.prenom} {selected.nom}</h3>
+            {getTribuOfPatriarche(selected.uid, patriarchesMap) && (
+              <p style={{ textAlign: 'center', margin: '0 0 10px 0' }}><span className="badge-pill" style={{ background: 'var(--color-gold)', color: 'var(--color-teal-dark)' }}>👑 Patriarche</span></p>
+            )}
             <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}>
               <Avatar avatarId={selected.avatarId} size={96} name={selected.prenom} />
             </div>
-            <p><strong>Titre / responsabilité :</strong> {orAucun(selected.titre)}</p>
-            <p><strong>Travail / expérience :</strong> {orAucun(selected.experience)}</p>
+            <p><strong>Titre :</strong> {orAucun(selected.titre)}</p>
+            <p><strong>Expérience :</strong> {orAucun(selected.experience)}</p>
             <p><strong>Service :</strong> {orAucun(selected.service)}</p>
             <p><strong>Contact :</strong> {selected.contact}</p>
-            <p><strong>Lieu d'habitation :</strong> {orAucun(selected.lieuHabitation)}</p>
+            <p><strong>Lieu :</strong> {orAucun(selected.lieuHabitation)}</p>
             <div className="badges">
-              {findTribu(selected.tribu) && (
-                <span className="badge-pill" style={{ background: findTribu(selected.tribu).color }}>
-                  {findTribu(selected.tribu).label}
-                </span>
-              )}
-              {findStatut(selected.statutRelationnel) && (
-                <span className="badge-pill" style={{ background: findStatut(selected.statutRelationnel).color }}>
-                  {findStatut(selected.statutRelationnel).label}
-                </span>
-              )}
-              {Object.keys(selected.badges || {}).map((bId) => (
-                <Badge key={bId} badge={badges[bId]} />
-              ))}
+              {findTribu(selected.tribu) && <span className="badge-pill" style={{ background: findTribu(selected.tribu).color }}>{findTribu(selected.tribu).label}</span>}
+              {findStatut(selected.statutRelationnel) && <span className="badge-pill" style={{ background: findStatut(selected.statutRelationnel).color }}>{findStatut(selected.statutRelationnel).label}</span>}
+              {Object.keys(selected.badges || {}).map((bId) => <Badge key={bId} badge={badges[bId]} />)}
             </div>
-            <a className="contact-btn" href={toWhatsappLink(selected.contact)} target="_blank" rel="noreferrer">
-              Contacter sur WhatsApp
-            </a>
+            {selected.contact && (
+              <a className="contact-btn" href={toWhatsappLink(selected.contact)} target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
+            )}
           </div>
         </div>
       )}

@@ -1,9 +1,6 @@
 import { PREMIUM_WHATSAPP, toWhatsappLink } from '../utils/whatsapp'
 
-// show: le compte est déjà Premium -> pastille dorée informative
-// canRequest + name: le compte ne l'est pas encore et c'est le sien -> pastille
-// bleue cliquable qui ouvre WhatsApp pour en faire la demande
-export default function PremiumBadge({ show, canRequest, name }) {
+export default function PremiumBadge({ show, canRequest, name, isPatriarche }) {
   if (show) return <span className="premium-badge">⭐ Premium</span>
   if (canRequest) {
     return (
@@ -20,6 +17,10 @@ export default function PremiumBadge({ show, canRequest, name }) {
         ● Devenir Premium
       </a>
     )
+  }
+  // Si ce n'est pas premium, on peut quand même afficher le badge patriarche si demandé
+  if (isPatriarche) {
+    return <span className="badge-pill" style={{ background: 'var(--color-gold)', color: 'var(--color-teal-dark)' }}>👑 Patriarche</span>
   }
   return null
 }
