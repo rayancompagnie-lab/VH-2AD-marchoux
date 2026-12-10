@@ -1047,3 +1047,128 @@ img { max-width: 100%; display: block; height: auto; }
   padding: 8px 12px;
   margin-bottom: 8px;
 }
+/* ══════════════════════════════════════════
+   NOUVEAU DESIGN CHAT (Style iMessage)
+   ══════════════════════════════════════════ */
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 10px;
+  background: #ffffff;
+  min-height: 300px;
+}
+
+.chat-row {
+  display: flex;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.chat-row.mine {
+  justify-content: flex-end;
+}
+
+.chat-row.other {
+  justify-content: flex-start;
+}
+
+/* Bulles de message */
+.chat-bubble {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.4;
+  position: relative;
+  word-wrap: break-word;
+}
+
+.chat-row.mine .chat-bubble {
+  background: #007aff; /* Bleu iOS */
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-row.other .chat-bubble {
+  background: #e5e5ea; /* Gris iOS */
+  color: black;
+  border-bottom-left-radius: 4px;
+}
+
+.chat-author-name {
+  font-size: 11px;
+  color: #8e8e93;
+  margin-bottom: 4px;
+  margin-left: 8px;
+}
+
+.chat-time {
+  font-size: 10px;
+  opacity: 0.6;
+  margin-top: 4px;
+  text-align: right;
+}
+
+/* ✨ VU PAR (Read Receipts) */
+.read-by-container {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 4px;
+  gap: 4px;
+}
+
+.read-by-avatars {
+  display: flex;
+  flex-direction: row-reverse;
+}
+
+.read-by-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid white;
+  margin-left: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  color: white;
+  font-weight: bold;
+}
+
+/* Zone de saisie WhatsApp */
+.chat-input-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  background: #f6f6f6;
+  border-top: 1px solid #ddd;
+  align-items: center;
+}
+
+.chat-input-bar input {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  outline: none;
+}
+
+.chat-input-bar button {
+  background: #007aff;
+  color: white;
+  border: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}

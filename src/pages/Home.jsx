@@ -83,6 +83,7 @@ export default function Home() {
     const users = Object.values(allUsers)
     const groups = []
 
+    // Groupe Tribu
     if (profile.tribu) {
       const count = users.filter((u) => u.tribu === profile.tribu).length
       if (count >= 2) {
@@ -91,6 +92,7 @@ export default function Home() {
       }
     }
 
+    // Groupe Statut
     if (profile.statutRelationnel) {
       const count = users.filter((u) => u.statutRelationnel === profile.statutRelationnel).length
       if (count >= 2) {
@@ -99,10 +101,11 @@ export default function Home() {
       }
     }
 
+    // ✅ GROUPES DE BADGES (Créés si 2+ personnes ont le même badge)
     Object.keys(profile.badges || {}).forEach((badgeId) => {
       const count = users.filter((u) => u.badges?.[badgeId]).length
       if (count >= 2) {
-        groups.push({ path: `badge-${badgeId}`, label: allBadges[badgeId]?.name || 'Badge' })
+        groups.push({ path: `badge-${badgeId}`, label: `Salon ${allBadges[badgeId]?.name || 'Badge'}` })
       }
     })
 
@@ -133,7 +136,6 @@ export default function Home() {
             <span>
               {profile?.prenom} {profile?.nom}
               {isAdmin && ' (Admin)'} {!isAdmin && isSemiAdmin && ' (Semi-admin)'}
-              {amIPatriarche && ' 👑'}
               <PremiumBadge show={isPremium} />
             </span>
           </button>
@@ -154,7 +156,6 @@ export default function Home() {
             <h2>🌍 Communion Fraternelle</h2>
             <p className="muted-small" style={{ marginBottom: 16 }}>Espace de partage ouvert à tous les membres.</p>
             <PostComposer basePath="posts/communion" defaultDurationHours={720} />
-            {/* ⚠️ On retire canDelete={true} : la logique interne gère l'auteur et les admins */}
             <PostFeed basePath="posts/communion" />
           </div>
         )}
@@ -187,7 +188,14 @@ export default function Home() {
         {tab === 'Leaman' && profile?.sexe === 'femme' && <LeamanBoard />}
         {tab === 'Kanegnon' && profile?.sexe === 'homme' && <KanegnonBoard />}
         
-        {activeGroup && <GroupBoard groupPath={activeGroup.path} title={activeGroup.label} />}
+        {activeGroup && (
+          <div>
+            <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>{activeGroup.label}</h2>
+            <p className="muted-small" style={{ marginBottom: 12 }}>Seuls les membres de ce groupe et les admins peuvent voir ces messages.</p>
+            <PostComposer basePath={`groupes/${activeGroup.path}`} defaultDurationHours={168} />
+            <PostFeed basePath={`groupes/${activeGroup.path}`} isBadgeGroup={activeGroup.path.startsWith('badge-')} />
+          </div>
+        )}
       </main>
     </div>
   )

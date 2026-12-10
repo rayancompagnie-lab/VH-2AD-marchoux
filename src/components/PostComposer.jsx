@@ -12,12 +12,12 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
   const [sending, setSending] = useState(false)
 
   async function handleImagesChange(e) {
-    const files = Array.from(e.target.files).slice(0, 1) // ✅ 1 seule image max
+    const files = Array.from(e.target.files).slice(0, 1)
     try {
-      const base64s = await Promise.all(files.map((f) => fileToResizedBase64(f, 600, 0.5))) // ✅ Compression max
+      const base64s = await Promise.all(files.map((f) => fileToResizedBase64(f, 600, 0.5)))
       for (const b64 of base64s) {
-        if (isImageTooLarge(b64, 100)) { // ✅ Max 100 Ko
-          setError("Image trop lourde. Choisis une image plus simple.")
+        if (isImageTooLarge(b64, 100)) {
+          setError("Image trop lourde.")
           return
         }
       }
@@ -43,27 +43,43 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
         images: images.length > 0 ? images : null,
         createdAt: Date.now(),
         expiresAt: computeExpiresAt({ durationHours: defaultDurationHours }),
-        reactions: {}
+        reactions: {},
+        readBy: { [user.uid]: true } // L'auteur a lu son propre message
       })
       setText('')
       setImages([])
     } catch (err) {
-      setError("Échec de l'envoi (fichier trop lourd ?).")
+      setError("Échec de l'envoi.")
     } finally {
       setSending(false)
     }
   }
 
   return (
-    <form className="post-composer" onSubmit={handleSubmit}>
-      {error && <p className="error">{error}</p>}
-      <textarea placeholder="Écris ton message..." value={text} onChange={(e) => setText(e.target.value)} />
-      <label className="photo-field">
-        📷 Ajouter une photo (optionnel)
-        <input type="file" accept="image/*" onChange={handleImagesChange} />
-      </label>
-      {images.length > 0 && <img src={images[0]} alt="Aperçu" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 8, marginTop: 8 }} />}
-      <button type="submit" disabled={sending}>{sending ? 'Envoi...' : 'Publier'}</button>
+    <form onSubmit={handleSubmit} style={{ position: 'sticky', bottom: 0, padding: '10px', background: '#f6f6f6', borderTop: '1px solid #ddd', zIndex: 10 }}>
+      {error && <p className="error" style={{ margin: '0 0 8px 0' }}>{error}</p>}
+      
+      {images.length > 0 && (
+        <div style={{ position: 'relative', display: 'inline-block', marginBottom: 8 }}>
+          <img src={images[0]} alt="Aperçu" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }} />
+          <button type="button" onClick={() => setImages([])} style={{ position: 'absolute', top: -4, right: -4, background: '#ff3b30', color: 'white', border: 'none', borderRadius: '50%', width: 20, height: 20, fontSize: 10, cursor: 'pointer' }}>✕</button>
+        </div>
+      )}
+
+      <div className="chat-input-bar">
+        <label style={{ cursor: 'pointer', fontSize: 20, color: '#007aff', padding: '0 8px' }}>
+          📷
+          <input type="file" accept="image/*" onChange={handleImagesChange} style={{ display: 'none' }} />
+        </label>
+        <input 
+          placeholder="Message..." 
+          value={text} 
+          onChange={(e) => setText(e.target.value)} 
+        />
+        <button type="submit" disabled={sending}>
+          {sending ? '...' : '➤'}
+        </button>
+      </div>
     </form>
   )
 }
