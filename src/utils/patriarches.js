@@ -51,3 +51,16 @@ export function getTribuLabel(tribuKey) {
   const t = TRIBUS.find((x) => x.key === tribuKey)
   return t ? t.label : tribuKey
 }
+// Retourne le titre et la couleur selon le sexe
+export function getTitreResponsable(uid, patriarchesMap, allUsers) {
+  if (!uid || !patriarchesMap) return null;
+  
+  const tribuKey = Object.keys(patriarchesMap).find(key => patriarchesMap[key] === uid);
+  if (!tribuKey) return null;
+
+  const user = allUsers?.[uid];
+  if (user?.sexe === 'femme') {
+    return { label: 'Matriarche', color: '#d63a68' }; // Rose
+  }
+  return { label: 'Patriarche', color: '#0d4f4f' }; // Teal foncé
+}

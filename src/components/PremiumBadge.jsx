@@ -1,6 +1,6 @@
 import { PREMIUM_WHATSAPP, toWhatsappLink } from '../utils/whatsapp'
 
-export default function PremiumBadge({ show, canRequest, name, isPatriarche }) {
+export default function PremiumBadge({ show, canRequest, name, roleTitre }) {
   if (show) return <span className="premium-badge">⭐ Premium</span>
   if (canRequest) {
     return (
@@ -18,9 +18,13 @@ export default function PremiumBadge({ show, canRequest, name, isPatriarche }) {
       </a>
     )
   }
-  // Si ce n'est pas premium, on peut quand même afficher le badge patriarche si demandé
-  if (isPatriarche) {
-    return <span className="badge-pill" style={{ background: 'var(--color-gold)', color: 'var(--color-teal-dark)' }}>👑 Patriarche</span>
+  // Juste le texte, sans emoji
+  if (roleTitre) {
+    return (
+      <span className="badge-pill" style={{ background: roleTitre.color, color: 'white' }}>
+        {roleTitre.label}
+      </span>
+    )
   }
   return null
 }

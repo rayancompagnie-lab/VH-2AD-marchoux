@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { normalizeIvorianPhone } from '../utils/phone'
 import { findTribu, findStatut, TRIBUS } from '../utils/groups'
 import { memberStats } from '../utils/attendance'
-import { listenAllPatriarches, getTribuOfPatriarche } from '../utils/patriarches'
+import { listenAllPatriarches, getTitreResponsable } from '../utils/patriarches'
 import PremiumBadge from '../components/PremiumBadge'
 import Avatar from '../components/Avatar'
 import AvatarPicker from '../components/AvatarPicker'
@@ -32,16 +32,13 @@ export default function MyProfile() {
   const [sending, setSending] = useState(false)
   const [stats, setStats] = useState(null)
 
-  // Écouter si je suis patriarche
   useEffect(() => {
     const unsub = listenAllPatriarches(setPatriarchesMap)
     return unsub
   }, [])
 
-  const myTribuAsPatriarche = getTribuOfPatriarche(user?.uid, patriarchesMap)
-  const amIPatriarche = !!myTribuAsPatriarche
+  const myRole = getTitreResponsable(user?.uid, patriarchesMap, { [user?.uid]: profile })
 
-  // Écouter si une demande est en cours
   useEffect(() => {
     if (!user?.uid) return
     const unsub = onValue(ref(db, 'demandesTribu'), (snap) => {
@@ -54,7 +51,6 @@ export default function MyProfile() {
     return unsub
   }, [user?.uid])
 
-  // Statistiques
   useEffect(() => {
     if (!profile?.tribu || !user?.uid) return
     let cultesCache = []
@@ -107,7 +103,7 @@ export default function MyProfile() {
         statut: 'en_attente',
         createdAt: Date.now()
       })
-      alert("✅ Demande envoyée ! Le patriarche doit l'accepter.")
+      alert("✅ Demande envoyée ! Le responsable doit l'accepter.")
     } catch (err) {
       setError("Erreur : " + err.message)
     } finally {
@@ -133,7 +129,7 @@ export default function MyProfile() {
         
         <div className="badges" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           <PremiumBadge show={premium} canRequest={!premium} name={`${profile.prenom} ${profile.nom}`} />
-          {amIPatriarche && <PremiumBadge isPatriarche />}
+          <PremiumBadge roleTitre={myRole} />
           {tribu && <span className="badge-pill" style={{ background: tribu.color }}>{tribu.label}</span>}
           {statut && <span className="badge-pill" style={{ background: statut.color }}>{statut.label}</span>}
         </div>

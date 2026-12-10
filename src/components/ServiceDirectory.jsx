@@ -3,7 +3,7 @@ import { onValue, ref } from 'firebase/database'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 import { findTribu, findStatut } from '../utils/groups'
-import { listenAllPatriarches, getTribuOfPatriarche } from '../utils/patriarches'
+import { listenAllPatriarches, getTitreResponsable } from '../utils/patriarches'
 import Badge from './Badge'
 import PremiumBadge from './PremiumBadge'
 import Avatar from './Avatar'
@@ -57,7 +57,7 @@ export default function ServiceDirectory() {
           const premium = !!m.premium || m.role === 'admin'
           const tribu = findTribu(m.tribu)
           const statut = findStatut(m.statutRelationnel)
-          const isPatriarche = !!getTribuOfPatriarche(m.uid, patriarchesMap)
+          const roleTitre = getTitreResponsable(m.uid, patriarchesMap, members)
           
           return (
             <div key={m.uid} className="member-card">
@@ -65,7 +65,7 @@ export default function ServiceDirectory() {
                 <Avatar avatarId={m.avatarId} size={64} name={m.prenom} />
                 <h3>
                   {m.prenom} {m.nom}{' '}
-                  {isPatriarche && <span className="badge-pill" style={{ background: 'var(--color-gold)', color: 'var(--color-teal-dark)' }}>👑</span>}
+                  {roleTitre && <span className="badge-pill" style={{ background: roleTitre.color, color: 'white', marginLeft: 4, fontSize: 10, verticalAlign: 'middle' }}>{roleTitre.label}</span>}
                   <PremiumBadge show={premium} canRequest={!premium && m.uid === user?.uid} name={`${m.prenom} ${m.nom}`} />
                 </h3>
                 <p className="titre">{orAucun(m.titre)}</p>
@@ -92,8 +92,12 @@ export default function ServiceDirectory() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={() => setSelected(null)}>✕</button>
             <h3>{selected.prenom} {selected.nom}</h3>
-            {getTribuOfPatriarche(selected.uid, patriarchesMap) && (
-              <p style={{ textAlign: 'center', margin: '0 0 10px 0' }}><span className="badge-pill" style={{ background: 'var(--color-gold)', color: 'var(--color-teal-dark)' }}>👑 Patriarche</span></p>
+            {getTitreResponsable(selected.uid, patriarchesMap, members) && (
+              <p style={{ textAlign: 'center', margin: '0 0 10px 0' }}>
+                <span className="badge-pill" style={{ background: getTitreResponsable(selected.uid, patriarchesMap, members).color, color: 'white' }}>
+                  {getTitreResponsable(selected.uid, patriarchesMap, members).label}
+                </span>
+              </p>
             )}
             <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}>
               <Avatar avatarId={selected.avatarId} size={96} name={selected.prenom} />
