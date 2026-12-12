@@ -1,149 +1,86 @@
-import { useEffect, useState, useRef } from 'react'
-// 👇 C'EST ICI QU'IL MANQUAIT onValue 👇
-import { ref, remove, set, update, onValue } from 'firebase/database'
-import { db } from '../firebase'
+import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { cleanupExpiredPosts, isExpired } from '../utils/ttl'
-import { getCachedMessages } from '../utils/messagesCache'
-import { listenMessages } from '../utils/messagesSync'
-import Avatar from './Avatar'
+import { computeExpiresAt } from '../utils/ttl'
+import { sendMessage } from '../utils/messagesSync'
+import { fileToResizedBase64, isImageTooLarge } from '../utils/images'
 
-export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
-  const { user, isAdmin, canManage } = useAuth()
-  const [posts, setPosts] = useState([])
-  const [allUsers, setAllUsers] = useState({})
-  const [selectedReaders, setSelectedReaders] = useState(null)
-  
-  const scrollRef = useRef(null)
+export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
+  const { user, profile } = useAuth()
+  const [text, setText] = useState('')
+  const [images, setImages] = useState([])
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
 
-  const canModerate = isAdmin || canDelete === true || (basePath === 'posts/culte' && canManage('actualites')) || (basePath === 'posts/travail' && canManage('infosTravail'))
-
-  // Écouter les utilisateurs pour afficher les avatars de "vu par"
-  useEffect(() => {
-    const unsub = onValue(ref(db, 'users'), (snap) => {
-      setAllUsers(snap.val() || {})
-    })
-    return unsub
-  }, [])
-
-  useEffect(() => {
-    getCachedMessages(basePath).then((cached) => {
-      if (Object.keys(cached).length > 0) {
-        setPosts(Object.entries(cached).filter(([, p]) => !isExpired(p)).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)))
-      }
-    })
-
-    const unsubscribe = listenMessages(basePath, async (data) => {
-      await cleanupExpiredPosts(basePath, data)
-      const list = Object.entries(data).filter(([, p]) => !isExpired(p)).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
-      setPosts(list)
-
-      // Marquer automatiquement les messages des autres comme lus
-      if (user?.uid && isBadgeGroup) {
-        list.forEach(post => {
-          if (post.authorUid !== user.uid && !post.readBy?.[user.uid]) {
-            update(ref(db, `${basePath}/${post.id}/readBy`), { [user.uid]: true })
-          }
-        })
-      }
-    })
-    return unsubscribe
-  }, [basePath, user?.uid, isBadgeGroup])
-
-  // Auto-scroll en bas quand un message arrive
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-    }
-  }, [posts])
-
-  async function handleDelete(post) {
-    if (!window.confirm('Supprimer définitivement ce message ?')) return
+  async function handleImagesChange(e) {
+    const files = Array.from(e.target.files).slice(0, 1)
     try {
-      await remove(ref(db, `${basePath}/${post.id}`))
+      const base64s = await Promise.all(files.map((f) => fileToResizedBase64(f, 600, 0.5)))
+      for (const b64 of base64s) {
+        if (isImageTooLarge(b64, 100)) {
+          setError("Image trop lourde (max 100 Ko).")
+          return
+        }
+      }
+      setImages(base64s)
     } catch (err) {
-      alert("Erreur : " + err.message)
+      setError("Erreur avec l'image.")
+    }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+    if (!text && images.length === 0) return setError('Ajoute un texte ou une image.')
+
+    setSending(true)
+    try {
+      await sendMessage(basePath, {
+        authorUid: user.uid,
+        authorName: `${profile?.prenom || ''} ${profile?.nom || ''}`.trim(),
+        authorAvatarId: profile?.avatarId || '',
+        type: images.length > 0 ? 'image' : 'texte',
+        content: text,
+        images: images.length > 0 ? images : null,
+        createdAt: Date.now(),
+        expiresAt: computeExpiresAt({ durationHours: defaultDurationHours }),
+        reactions: {},
+        readBy: { [user.uid]: true }
+      })
+      setText('')
+      setImages([])
+    } catch (err) {
+      setError("Échec de l'envoi (fichier trop lourd ?).")
+    } finally {
+      setSending(false)
     }
   }
 
   return (
-    <div style={{ position: 'relative' }}>
-      <div className="chat-container" ref={scrollRef} style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-        {posts.map((post) => {
-          const isMine = post.authorUid === user?.uid
-          const canDeleteThisPost = isMine || canModerate
-          
-          const readers = post.readBy ? Object.keys(post.readBy) : []
-          const visibleReaders = readers.slice(0, 3)
-          const remainingReaders = readers.length - 3
-
-          return (
-            <div key={post.id} className={`chat-row ${isMine ? 'mine' : 'other'}`}>
-              
-              {!isMine && <div className="chat-author-name">{post.authorName}</div>}
-
-              <div>
-                <div className="chat-bubble">
-                  {post.content && <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>}
-                  
-                  {post.images && post.images.length > 0 && (
-                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
-                      {post.images.map((img, i) => (
-                        <img key={i} src={img} alt="Image" style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 10 }} />
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="chat-time">
-                    {new Date(post.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                  </div>
-                </div>
-
-                {canDeleteThisPost && (
-                  <button onClick={() => handleDelete(post)} style={{ background: 'none', border: 'none', color: '#ff3b30', fontSize: 11, cursor: 'pointer', marginTop: 4, display: 'block', textAlign: isMine ? 'right' : 'left', width: '100%' }}>
-                    Supprimer
-                  </button>
-                )}
-
-                {isMine && readers.length > 0 && (
-                  <div className="read-by-container">
-                    <div className="read-by-avatars">
-                      {visibleReaders.map(uid => {
-                        const reader = allUsers[uid]
-                        if (!reader) return null
-                        return (
-                          <div key={uid} className="read-by-avatar" style={{ background: 'var(--color-teal)' }}>
-                             <Avatar avatarId={reader.avatarId} size={16} name={reader.prenom} />
-                          </div>
-                        )
-                      })}
-                    </div>
-                    {remainingReaders > 0 && <span style={{ fontSize: 10, color: '#8e8e93' }}>+{remainingReaders}</span>}
-                    
-                    <button onClick={() => setSelectedReaders({ names: readers.map(uid => allUsers[uid]?.prenom || 'Inconnu') })} style={{ background: 'none', border: 'none', color: '#007aff', fontSize: 10, cursor: 'pointer' }}>
-                      Vu
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {selectedReaders && (
-        <div className="modal-backdrop" onClick={() => setSelectedReaders(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 300 }}>
-            <button className="modal-close" onClick={() => setSelectedReaders(null)}>✕</button>
-            <h3 style={{ textAlign: 'center', fontSize: 16 }}>Vu par</h3>
-            <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0' }}>
-              {selectedReaders.names.map((name, i) => (
-                <li key={i} style={{ padding: '8px 0', borderBottom: '1px solid #eee', fontSize: 14 }}>{name}</li>
-              ))}
-            </ul>
-          </div>
+    <form onSubmit={handleSubmit} style={{ position: 'sticky', bottom: 0, padding: '10px', background: '#f6f6f6', borderTop: '1px solid #ddd', zIndex: 10 }}>
+      {error && <p className="error" style={{ margin: '0 0 8px 0' }}>{error}</p>}
+      
+      {images.length > 0 && (
+        <div style={{ position: 'relative', display: 'inline-block', marginBottom: 8 }}>
+          <img src={images[0]} alt="Aperçu" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8 }} />
+          <button type="button" onClick={() => setImages([])} style={{ position: 'absolute', top: -4, right: -4, background: '#ff3b30', color: 'white', border: 'none', borderRadius: '50%', width: 20, height: 20, fontSize: 10, cursor: 'pointer' }}>✕</button>
         </div>
       )}
-    </div>
+
+      <div className="chat-input-bar">
+        <label style={{ cursor: 'pointer', fontSize: 20, color: '#007aff', padding: '0 8px' }}>
+          📷
+          <input type="file" accept="image/*" onChange={handleImagesChange} style={{ display: 'none' }} />
+        </label>
+        <input 
+          placeholder="Message..." 
+          value={text} 
+          onChange={(e) => setText(e.target.value)} 
+          style={{ flex: 1, padding: '10px 16px', borderRadius: '20px', border: '1px solid #ccc', fontSize: 15, outline: 'none' }}
+        />
+        <button type="submit" disabled={sending} style={{ background: '#007aff', color: 'white', border: 'none', width: 40, height: 40, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+          {sending ? '...' : '➤'}
+        </button>
+      </div>
+    </form>
   )
 }
