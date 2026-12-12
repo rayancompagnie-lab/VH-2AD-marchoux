@@ -1049,14 +1049,14 @@ img { max-width: 100%; display: block; height: auto; }
 }
 
 /* ══════════════════════════════════════════
-   NOUVEAU DESIGN CHAT (WhatsApp / Messenger)
+   DESIGN CHAT (Couleurs de l'église)
    ══════════════════════════════════════════ */
 .chat-container {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 16px 10px;
-  background: #efeae2; /* Fond style WhatsApp */
+  background: var(--color-bg); /* Fond beige clair de l'app */
   min-height: 300px;
 }
 
@@ -1086,28 +1086,30 @@ img { max-width: 100%; display: block; height: auto; }
   box-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
+/* MES MESSAGES : Vert de l'en-tête */
 .chat-row.mine .chat-bubble {
-  background: #d9fdd3; /* Vert clair WhatsApp */
-  color: #111b21;
+  background: var(--color-teal-dark); /* Le fameux vert foncé */
+  color: white; /* Texte blanc pour la lisibilité */
   border-bottom-right-radius: 4px;
 }
 
+/* MESSAGES DES AUTRES : Blanc */
 .chat-row.other .chat-bubble {
-  background: #ffffff; /* Blanc */
-  color: #111b21;
+  background: var(--color-surface); 
+  color: var(--color-text);
   border-bottom-left-radius: 4px;
 }
 
 .chat-author-name {
   font-size: 11px;
-  color: #667781;
+  color: var(--color-text-muted);
   margin-bottom: 4px;
   margin-left: 8px;
 }
 
 .chat-time {
   font-size: 10px;
-  color: #667781;
+  opacity: 0.7;
   margin-top: 4px;
   text-align: right;
 }
@@ -1130,7 +1132,7 @@ img { max-width: 100%; display: block; height: auto; }
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1.5px solid #efeae2;
+  border: 1.5px solid var(--color-bg);
   margin-left: -6px;
   display: flex;
   align-items: center;
@@ -1145,7 +1147,7 @@ img { max-width: 100%; display: block; height: auto; }
 .context-menu-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.3);
+  background: rgba(13, 79, 79, 0.4); /* Voile vert transparent */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1153,7 +1155,7 @@ img { max-width: 100%; display: block; height: auto; }
 }
 
 .context-menu {
-  background: white;
+  background: var(--color-surface);
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0,0,0,0.2);
   width: 250px;
@@ -1169,8 +1171,8 @@ img { max-width: 100%; display: block; height: auto; }
   text-align: left;
   font-size: 15px;
   cursor: pointer;
-  border-bottom: 1px solid #f0f0f0;
-  color: #333;
+  border-bottom: 1px solid #eee;
+  color: var(--color-text);
 }
 
 .context-menu button:last-child {
@@ -1182,17 +1184,17 @@ img { max-width: 100%; display: block; height: auto; }
 }
 
 .context-menu button.danger {
-  color: #ff3b30;
+  color: var(--color-crimson);
 }
 
-/* Zone de saisie WhatsApp */
+/* Zone de saisie */
 .chat-input-bar {
   position: sticky;
   bottom: 0;
   display: flex;
   gap: 8px;
   padding: 10px;
-  background: #f0f2f5;
+  background: var(--color-bg); /* Même beige que le fond */
   border-top: 1px solid #ddd;
   align-items: center;
 }
@@ -1206,8 +1208,9 @@ img { max-width: 100%; display: block; height: auto; }
   outline: none;
 }
 
+/* BOUTON ENVOYER : Vert de l'en-tête */
 .chat-input-bar button {
-  background: #00a884; /* Vert WhatsApp */
+  background: var(--color-teal-dark); /* Le vert foncé */
   color: white;
   border: none;
   width: 40px;
