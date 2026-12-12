@@ -1086,9 +1086,8 @@ img { max-width: 100%; display: block; height: auto; }
 }
 
 /* Barre de saisie collée en bas */
+/* Barre de saisie fixée tout en bas */
 .chat-input-bar {
-  position: sticky;
-  bottom: 0;
   display: flex;
   gap: 8px;
   padding: 10px;
@@ -1096,6 +1095,7 @@ img { max-width: 100%; display: block; height: auto; }
   border-top: 1px solid #ddd;
   align-items: center;
   z-index: 10;
+  flex-shrink: 0;
 }
 
 .chat-input-bar input {
@@ -1109,7 +1109,7 @@ img { max-width: 100%; display: block; height: auto; }
 
 /* BOUTON ENVOYER : Vert de l'en-tête */
 .chat-input-bar button {
-  background: var(--color-teal-dark); /* Le vert foncé */
+  background: var(--color-teal-dark);
   color: white;
   border: none;
   width: 40px;

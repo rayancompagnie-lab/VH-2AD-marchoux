@@ -12,7 +12,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   const [posts, setPosts] = useState([])
   const [allUsers, setAllUsers] = useState({})
   
-  // États pour le menu contextuel
   const [menuPost, setMenuPost] = useState(null)
   const [infoPost, setInfoPost] = useState(null)
   const [editMode, setEditMode] = useState(false)
@@ -24,9 +23,7 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   const canModerate = isAdmin || canDelete === true || (basePath === 'posts/culte' && canManage('actualites')) || (basePath === 'posts/travail' && canManage('infosTravail'))
 
   useEffect(() => {
-    const unsub = onValue(ref(db, 'users'), (snap) => {
-      setAllUsers(snap.val() || {})
-    })
+    const unsub = onValue(ref(db, 'users'), (snap) => setAllUsers(snap.val() || {}))
     return unsub
   }, [])
 
@@ -53,39 +50,30 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
     return unsubscribe
   }, [basePath, user?.uid, isBadgeGroup])
 
+  // Scroll automatique vers le bas
   useEffect(() => {
     if (scrollRef.current && !editMode) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
     }
   }, [posts, editMode])
 
-  // ─── GESTION DE L'APPUI LONG (Mobile) et CLIC DROIT (PC) ───
   const startPress = (post) => {
-    longPressTimer.current = setTimeout(() => {
-      setMenuPost(post)
-    }, 500)
+    longPressTimer.current = setTimeout(() => setMenuPost(post), 500)
   }
-
   const endPress = () => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current)
-    }
+    if (longPressTimer.current) clearTimeout(longPressTimer.current)
   }
-
   const handleContextMenu = (e, post) => {
     e.preventDefault()
     setMenuPost(post)
   }
 
-  // ─── ACTIONS DU MENU ───
   const handleDelete = async (post) => {
     if (!window.confirm('Supprimer définitivement ce message ?')) return
     try {
       await remove(ref(db, `${basePath}/${post.id}`))
       setMenuPost(null)
-    } catch (err) {
-      alert("Erreur : " + err.message)
-    }
+    } catch (err) { alert("Erreur : " + err.message) }
   }
 
   const handleEditStart = (post) => {
@@ -99,9 +87,7 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
       await update(ref(db, `${basePath}/${menuPost.id}`), { content: editText })
       setEditMode(false)
       setMenuPost(null)
-    } catch (err) {
-      alert("Erreur : " + err.message)
-    }
+    } catch (err) { alert("Erreur : " + err.message) }
   }
 
   const handleShowInfo = (post) => {
@@ -109,22 +95,27 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
     setMenuPost(null)
   }
 
-  // ─── CONDITIONS D'AFFICHAGE DU MENU ───
-  const canEditPost = (post) => {
-    if (post.authorUid !== user?.uid) return false
-    return Date.now() - post.createdAt < 15 * 60 * 1000 // 15 minutes max
-  }
-
-  const canDeletePost = (post) => {
-    return post.authorUid === user?.uid || canModerate
-  }
+  const canEditPost = (post) => post.authorUid === user?.uid && (Date.now() - post.createdAt < 15 * 60 * 1000)
+  const canDeletePost = (post) => post.authorUid === user?.uid || canModerate
 
   return (
-    <div className="chat-wrapper">
-      <div className="chat-messages" ref={scrollRef}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1, overflow: 'hidden' }}>
+      
+      {/* ZONE DES MESSAGES (SCROLLABLE) */}
+      <div 
+        ref={scrollRef} 
+        style={{ 
+          flex: 1, 
+          overflowY: 'auto', 
+          padding: '16px 10px', 
+          background: '#efeae2', 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: '4px' 
+        }}
+      >
         {posts.map((post) => {
           const isMine = post.authorUid === user?.uid
-          
           const readers = post.readBy ? Object.keys(post.readBy) : []
           const visibleReaders = readers.slice(0, 3)
           const remainingReaders = readers.length - 3
@@ -139,11 +130,9 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
               onContextMenu={(e) => handleContextMenu(e, post)}
             >
               {!isMine && <div className="chat-author-name">{post.authorName}</div>}
-
               <div>
                 <div className="chat-bubble">
                   {post.content && <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>}
-                  
                   {post.images && post.images.length > 0 && (
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
                       {post.images.map((img, i) => (
@@ -151,14 +140,12 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
                       ))}
                     </div>
                   )}
-
                   <div className="chat-time">
                     {new Date(post.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                     {isMine && <span style={{ marginLeft: 4 }}>✓✓</span>}
                   </div>
                 </div>
 
-                {/* Affichage des avatars "vu par" (uniquement sur mes messages) */}
                 {isMine && readers.length > 0 && (
                   <div className="read-by-container">
                     <div className="read-by-avatars">
@@ -181,32 +168,24 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
         })}
       </div>
 
-      {/* ─── MENU CONTEXTUEL (Appui long) ─── */}
+      {/* ... les popups menu contextuel, info, edit restent inchangés ... */}
       {menuPost && (
         <div className="context-menu-overlay" onClick={() => setMenuPost(null)}>
           <div className="context-menu" onClick={(e) => e.stopPropagation()}>
-            {canEditPost(menuPost) && (
-              <button onClick={() => handleEditStart(menuPost)}>✏️ Modifier (max 15 min)</button>
-            )}
-            {canDeletePost(menuPost) && (
-              <button className="danger" onClick={() => handleDelete(menuPost)}>🗑️ Supprimer</button>
-            )}
+            {canEditPost(menuPost) && <button onClick={() => handleEditStart(menuPost)}>✏️ Modifier</button>}
+            {canDeletePost(menuPost) && <button className="danger" onClick={() => handleDelete(menuPost)}>🗑️ Supprimer</button>}
             <button onClick={() => handleShowInfo(menuPost)}>ℹ️ Info</button>
             <button onClick={() => setMenuPost(null)} style={{ color: '#999' }}>Annuler</button>
           </div>
         </div>
       )}
 
-      {/* ─── POPUP INFO (Qui a vu ?) ─── */}
       {infoPost && (
         <div className="modal-backdrop" onClick={() => setInfoPost(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 300 }}>
             <button className="modal-close" onClick={() => setInfoPost(null)}>✕</button>
             <h3 style={{ textAlign: 'center', fontSize: 16 }}>Vu par</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0' }}>
-              {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).length === 0 && (
-                <li style={{ textAlign: 'center', color: '#999', fontSize: 14 }}>Personne n'a encore vu ce message.</li>
-              )}
               {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).map(uid => {
                 const reader = allUsers[uid]
                 if (!reader) return null
@@ -222,17 +201,12 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
         </div>
       )}
 
-      {/* ─── POPUP MODIFICATION ─── */}
       {editMode && (
         <div className="modal-backdrop" onClick={() => setEditMode(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={() => setEditMode(false)}>✕</button>
             <h3 style={{ fontSize: 16 }}>Modifier le message</h3>
-            <textarea 
-              value={editText} 
-              onChange={(e) => setEditText(e.target.value)}
-              style={{ width: '100%', minHeight: 80, padding: 10, marginTop: 10, borderRadius: 8, border: '1px solid #ddd' }}
-            />
+            <textarea value={editText} onChange={(e) => setEditText(e.target.value)} style={{ width: '100%', minHeight: 80, padding: 10, marginTop: 10, borderRadius: 8, border: '1px solid #ddd' }} />
             <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
               <button onClick={() => setEditMode(false)} style={{ flex: 1, padding: 10, background: '#eee', border: 'none', borderRadius: 8 }}>Annuler</button>
               <button onClick={handleEditSave} style={{ flex: 1, padding: 10, background: '#00a884', color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold' }}>Enregistrer</button>

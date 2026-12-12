@@ -83,7 +83,6 @@ export default function Home() {
     const users = Object.values(allUsers)
     const groups = []
 
-    // Groupe Tribu
     if (profile.tribu) {
       const count = users.filter((u) => u.tribu === profile.tribu).length
       if (count >= 2) {
@@ -92,7 +91,6 @@ export default function Home() {
       }
     }
 
-    // Groupe Statut
     if (profile.statutRelationnel) {
       const count = users.filter((u) => u.statutRelationnel === profile.statutRelationnel).length
       if (count >= 2) {
@@ -101,7 +99,6 @@ export default function Home() {
       }
     }
 
-    // ✅ GROUPES DE BADGES (Créés si 2+ personnes ont le même badge)
     Object.keys(profile.badges || {}).forEach((badgeId) => {
       const count = users.filter((u) => u.badges?.[badgeId]).length
       if (count >= 2) {
@@ -124,7 +121,7 @@ export default function Home() {
   const activeGroup = myGroups.find((g) => g.label === tab)
 
   return (
-    <div className="home">
+    <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
       <header className="topbar">
         <div className="brand">
           <img src="/logo.png" alt="Vases d'Honneur" className="logo" />
@@ -150,37 +147,40 @@ export default function Home() {
         ))}
       </nav>
 
-      <main className="tab-content">
+      <main className="tab-content" style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        {/* ... les autres onglets restent inchangés ... */}
+        
         {tab === 'Communion Fraternelle' && (
-          <div>
-            <h2>🌍 Communion Fraternelle</h2>
-            <p className="muted-small" style={{ marginBottom: 16 }}>Espace de partage ouvert à tous les membres.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
+            <div style={{ padding: '0 16px' }}>
+              <h2>🌍 Communion Fraternelle</h2>
+              <p className="muted-small" style={{ marginBottom: 16 }}>Espace de partage ouvert à tous les membres.</p>
+            </div>
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <PostFeed basePath="posts/communion" />
+            </div>
             <PostComposer basePath="posts/communion" defaultDurationHours={720} />
-            <PostFeed basePath="posts/communion" />
           </div>
         )}
 
+        {/* ... les autres composants (Direct, Bible, etc.) restent inchangés ... */}
         {tab === 'Direct' && <DirectAudio />}
-
         {tab === 'Actualités' && (
           <div>
             {canManage('actualites') && <PostComposer basePath="posts/culte" defaultDurationHours={24} />}
             <PostFeed basePath="posts/culte" canDelete={canManage('actualites')} />
           </div>
         )}
-
         {tab === 'Bible' && <Bible />}
         {tab === 'Témoignages' && <Testimonies />}
         {tab === 'Présence' && <Attendance />}
         {tab === 'Mon profil' && <MyProfile />}
-        
         {tab === 'Infos travail' && (
           <div>
             {canManage('infosTravail') && <PostComposer basePath="posts/travail" defaultDurationHours={168} />}
             <PostFeed basePath="posts/travail" canDelete={canManage('infosTravail')} />
           </div>
         )}
-        
         {tab === 'Marché' && <Marketplace />}
         {tab === 'Rapport de présence' && isAdmin && <AttendanceReport />}
         {tab === 'Service' && <ServiceDirectory />}
@@ -189,11 +189,15 @@ export default function Home() {
         {tab === 'Kanegnon' && profile?.sexe === 'homme' && <KanegnonBoard />}
         
         {activeGroup && (
-          <div>
-            <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>{activeGroup.label}</h2>
-            <p className="muted-small" style={{ marginBottom: 12 }}>Seuls les membres de ce groupe et les admins peuvent voir ces messages.</p>
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
+            <div style={{ padding: '0 16px' }}>
+              <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>{activeGroup.label}</h2>
+              <p className="muted-small" style={{ marginBottom: 12 }}>Seuls les membres de ce groupe et les admins peuvent voir ces messages.</p>
+            </div>
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <PostFeed basePath={`groupes/${activeGroup.path}`} isBadgeGroup={activeGroup.path.startsWith('badge-')} />
+            </div>
             <PostComposer basePath={`groupes/${activeGroup.path}`} defaultDurationHours={168} />
-            <PostFeed basePath={`groupes/${activeGroup.path}`} isBadgeGroup={activeGroup.path.startsWith('badge-')} />
           </div>
         )}
       </main>
