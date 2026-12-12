@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { ref, remove, set, update } from 'firebase/database'
-import { db } from '../firebase'
+import { ref, remove, set, update, onValue } from 'firebase/database'
+import { db } from '../firebase' // ✅ L'import manquant était ici !
 import { useAuth } from '../context/AuthContext'
 import { cleanupExpiredPosts, isExpired } from '../utils/ttl'
 import { getCachedMessages } from '../utils/messagesCache'
@@ -8,17 +8,15 @@ import { listenMessages } from '../utils/messagesSync'
 import Avatar from './Avatar'
 
 export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
-  const { user, profile, isAdmin, canManage } = useAuth()
+  const { user, isAdmin, canManage } = useAuth()
   const [posts, setPosts] = useState([])
   const [allUsers, setAllUsers] = useState({})
   const [selectedReaders, setSelectedReaders] = useState(null)
   
-  // Ref pour scroller en bas automatiquement
   const scrollRef = useRef(null)
 
   const canModerate = isAdmin || canDelete === true || (basePath === 'posts/culte' && canManage('actualites')) || (basePath === 'posts/travail' && canManage('infosTravail'))
 
-  // Écouter les utilisateurs pour afficher les avatars de "vu par"
   useEffect(() => {
     const unsub = onValue(ref(db, 'users'), (snap) => {
       setAllUsers(snap.val() || {})
@@ -38,7 +36,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
       const list = Object.entries(data).filter(([, p]) => !isExpired(p)).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
       setPosts(list)
 
-      // Marquer automatiquement les messages des autres comme lus
       if (user?.uid && isBadgeGroup) {
         list.forEach(post => {
           if (post.authorUid !== user.uid && !post.readBy?.[user.uid]) {
@@ -50,7 +47,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
     return unsubscribe
   }, [basePath, user?.uid, isBadgeGroup])
 
-  // Auto-scroll en bas quand un message arrive
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -73,16 +69,13 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
           const isMine = post.authorUid === user?.uid
           const canDeleteThisPost = isMine || canModerate
           
-          // Logique "VU PAR"
           const readers = post.readBy ? Object.keys(post.readBy) : []
-          // On affiche max 3 avatars, puis +X
           const visibleReaders = readers.slice(0, 3)
           const remainingReaders = readers.length - 3
 
           return (
             <div key={post.id} className={`chat-row ${isMine ? 'mine' : 'other'}`}>
               
-              {/* Nom de l'auteur (si ce n'est pas moi) */}
               {!isMine && <div className="chat-author-name">{post.authorName}</div>}
 
               <div>
@@ -102,14 +95,12 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
                   </div>
                 </div>
 
-                {/* BOUTONS D'ACTION (Supprimer) */}
                 {canDeleteThisPost && (
                   <button onClick={() => handleDelete(post)} style={{ background: 'none', border: 'none', color: '#ff3b30', fontSize: 11, cursor: 'pointer', marginTop: 4, display: 'block', textAlign: isMine ? 'right' : 'left', width: '100%' }}>
                     Supprimer
                   </button>
                 )}
 
-                {/* ✨ AVATARS "VU PAR" (uniquement sur mes messages) */}
                 {isMine && readers.length > 0 && (
                   <div className="read-by-container">
                     <div className="read-by-avatars">
@@ -125,7 +116,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
                     </div>
                     {remainingReaders > 0 && <span style={{ fontSize: 10, color: '#8e8e93' }}>+{remainingReaders}</span>}
                     
-                    {/* Clic pour voir la liste des noms */}
                     <button onClick={() => setSelectedReaders({ names: readers.map(uid => allUsers[uid]?.prenom || 'Inconnu') })} style={{ background: 'none', border: 'none', color: '#007aff', fontSize: 10, cursor: 'pointer' }}>
                       Vu
                     </button>
@@ -137,7 +127,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
         })}
       </div>
 
-      {/* MODAL POUR VOIR QUI A VU */}
       {selectedReaders && (
         <div className="modal-backdrop" onClick={() => setSelectedReaders(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 300 }}>
