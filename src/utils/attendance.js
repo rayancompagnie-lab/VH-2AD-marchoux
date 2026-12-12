@@ -1,4 +1,4 @@
-// Utilitaires pour le système de pointage de présence (refonte patriarche/admin)
+// Utilitaires pour le système de pointage de présence
 
 // Retourne la date du jour au format YYYY-MM-DD
 export function todayKey(date = new Date()) {
@@ -45,15 +45,15 @@ export function getMemberStatus(attendance, culteId, tribuKey, uid) {
 }
 
 // Statistiques de présence pour un membre sur les N derniers cultes
-export function memberStats(allAttendance, uid, cultes, nbCultes = 5) {
+export function memberStats(allAttendance, uid, tribuKey, cultes, nbCultes = 5) {
+  if (!cultes || !Array.isArray(cultes)) return { presents: 0, absents: 0, nonPointes: 0, total: 0 }
+  
   const recent = cultes.filter((c) => c.closed === true).slice(0, nbCultes)
   let presents = 0
   let absents = 0
   let nonPointes = 0
 
   for (const culte of recent) {
-    const tribuKey = culte.__tribuKey // doit être fourni par l'appelant
-    if (!tribuKey) continue
     const status = allAttendance?.[culte.date]?.[culte.id]?.[tribuKey]?.[uid]?.status
     if (status === 'present') presents++
     else if (status === 'absent') absents++
