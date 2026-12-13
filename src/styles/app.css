@@ -1177,3 +1177,16 @@ img { max-width: 100%; display: block; height: auto; }
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+/* ══════════════════════════════════════════
+   GESTION DES ENCOCHES (iPhone / Android)
+   ══════════════════════════════════════════ */
+
+/* On ajoute un espace en haut pour l'heure et la batterie */
+.topbar {
+  padding-top: calc(12px + env(safe-area-inset-top)) !important;
+}
+
+/* On ajoute un espace en bas pour la barre de navigation */
+.tab-content, .chat-input-bar {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+}

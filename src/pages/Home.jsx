@@ -123,7 +123,7 @@ export default function Home() {
   const isChatTab = ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) || activeGroup !== undefined
 
   return (
-    <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+    <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh', paddingTop: 'env(safe-area-inset-top)' }}>
       <header className="topbar">
         <div className="brand">
           <img src="/logo.png" alt="Vases d'Honneur" className="logo" />
