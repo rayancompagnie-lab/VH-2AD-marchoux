@@ -120,6 +120,12 @@
           ".write": "auth != null && (!data.exists() ? newData.child('authorUid').val() === auth.uid : (data.child('authorUid').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin'))",
           ".validate": "newData.hasChildren(['authorUid', 'createdAt', 'expiresAt', 'content']) && newData.child('authorUid').val() === auth.uid",
           "images": { ".validate": "newData.val() === null || (newData.isString() && newData.val().length <= 300000) || newData.hasChildren()" },
+          "readBy": {
+            "$readerUid": {
+              ".write": "auth != null && auth.uid === $readerUid",
+              ".validate": "newData.isBoolean() || newData.val() === null"
+            }
+          },
           "$other": { ".validate": false }
         }
       }
