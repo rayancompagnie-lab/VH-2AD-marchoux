@@ -1,7 +1,5 @@
 // Service Worker — Vase d'honneur PWA
-// Permet à l'app de fonctionner hors ligne et de se mettre à jour automatiquement.
-
-const CACHE_NAME = 'vase-honneur-v1'
+const CACHE_NAME = 'vase-honneur-v2' // ⚠️ Change ce numéro à chaque déploiement majeur si besoin
 const URLS_TO_CACHE = [
   '/',
   '/index.html',
@@ -14,7 +12,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(URLS_TO_CACHE))
   )
-  self.skipWaiting()
+  // On N'APPELLE PLUS self.skipWaiting() ici.
+  // Le nouveau SW attend que l'utilisateur clique sur "Mettre à jour"
 })
 
 // Activation : nettoyage des anciens caches
@@ -29,15 +28,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim()
 })
 
-// Fetch : stratégie "network first" pour les données fraîches,
-// fallback sur le cache si hors ligne
+// Fetch : stratégie "network first"
 self.addEventListener('fetch', (event) => {
   const { request } = event
 
-  // Ignore les méthodes non-GET
   if (request.method !== 'GET') return
 
-  // Ignore les appels API externes (Firebase, Midvash...)
   const url = new URL(request.url)
   if (
     url.hostname.includes('firebase') ||
@@ -51,11 +47,17 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        // Met en cache la nouvelle version
         const copy = response.clone()
         caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
         return response
       })
       .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
   )
+})
+
+// Écoute le message du client pour forcer l'activation
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting()
+  }
 })
