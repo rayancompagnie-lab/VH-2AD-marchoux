@@ -118,12 +118,10 @@ export default function Home() {
   ]
 
   const activeGroup = myGroups.find((g) => g.label === tab)
-  
-  // On ajoute Kanegnon et Leaman à la liste des Chats (plein écran)
   const isChatTab = ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) || activeGroup !== undefined
 
   return (
-    <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh', paddingTop: 'env(safe-area-inset-top)' }}>
+    <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
       <header className="topbar">
         <div className="brand">
           <img src="/logo.png" alt="Vases d'Honneur" className="logo" />
@@ -149,17 +147,21 @@ export default function Home() {
         ))}
       </nav>
 
+      {/* 
+        La clé est ici : on met overflowY: 'auto' pour les pages normales, 
+        et 'hidden' pour les chats. On retire le paddingBottom global.
+      */}
       <main className="tab-content" style={{ 
         flex: 1, 
         overflowY: isChatTab ? 'hidden' : 'auto', 
         display: 'flex', 
         flexDirection: 'column',
-        paddingBottom: isChatTab ? 0 : 60
+        padding: isChatTab ? 0 : '16px' 
       }}>
         
         {/* --- ONGLETS CLASSIQUES --- */}
         {!isChatTab && (
-          <div style={{ padding: '16px' }}>
+          <div style={{ paddingBottom: '60px' }}>
             {tab === 'Direct' && <DirectAudio />}
             {tab === 'Bible' && <Bible />}
             {tab === 'Témoignages' && <Testimonies />}
@@ -211,15 +213,8 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- KANEGNON --- */}
-        {tab === 'Kanegnon' && (
-          <KanegnonBoard />
-        )}
-
-        {/* --- LEAMAN --- */}
-        {tab === 'Leaman' && (
-          <LeamanBoard />
-        )}
+        {tab === 'Kanegnon' && <KanegnonBoard />}
+        {tab === 'Leaman' && <LeamanBoard />}
 
         {/* --- GROUPES & BADGES --- */}
         {activeGroup && (
