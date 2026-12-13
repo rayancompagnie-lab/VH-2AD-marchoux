@@ -1178,15 +1178,16 @@ img { max-width: 100%; display: block; height: auto; }
   touch-action: manipulation;
 }
 /* ══════════════════════════════════════════
-   GESTION DES ENCOCHES (iPhone / Android)
+   GESTION DES ENCOCHES (Ajustement précis)
    ══════════════════════════════════════════ */
 
-/* On ajoute un espace en haut pour l'heure et la batterie */
+/* On ajuste le padding du haut en fonction de l'encoche */
 .topbar {
-  padding-top: calc(12px + env(safe-area-inset-top)) !important;
+  padding-top: calc(10px + env(safe-area-inset-top)) !important;
+  padding-bottom: 10px;
 }
 
-/* On ajoute un espace en bas pour la barre de navigation */
-.tab-content, .chat-input-bar {
-  padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+/* On s'assure que la barre de saisie ne passe pas sous la barre de l'iPhone */
+.chat-input-bar, .tab-content {
+  padding-bottom: env(safe-area-inset-bottom) !important;
 }
