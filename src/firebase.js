@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getDatabase } from 'firebase/database'
-
+import { getStorage } from 'firebase/storage' // ✨ NOUVEL IMPORT
 const firebaseConfig = {
   apiKey: "AIzaSyBCaZieV-AOkDzolJtuTVyxA42rUuhGQK0",
   authDomain: "vase-d-honneur-2ad.firebaseapp.com",
@@ -19,4 +19,5 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)
 export const db = getDatabase(app)
+export const storage = getStorage(app) // ✨ NOUVEL EXPORT
 export const googleProvider = new GoogleAuthProvider()

@@ -16,11 +16,8 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   const [infoPost, setInfoPost] = useState(null)
   const [editMode, setEditMode] = useState(false)
   const [editText, setEditText] = useState('')
-  
-  // ✨ État pour la visionneuse
-  const [photoActive, setPhotoActive] = useState(null) // { images: [], index: 0 }
+  const [photoActive, setPhotoActive] = useState(null)
 
-  // Pour le swipe
   const [touchStart, setTouchStart] = useState(null)
   const [touchEnd, setTouchEnd] = useState(null)
   const minSwipeDistance = 50 
@@ -105,7 +102,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   const canEditPost = (post) => post.authorUid === user?.uid && (Date.now() - post.createdAt < 15 * 60 * 1000)
   const canDeletePost = (post) => post.authorUid === user?.uid || canModerate
 
-  // ─── SWIPE (Glisser) ───
   const onTouchStart = (e) => {
     setTouchEnd(null)
     setTouchStart(e.targetTouches[0].clientX)
@@ -128,10 +124,7 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1, overflow: 'hidden' }}>
       
-      <div 
-        ref={scrollRef} 
-        style={{ flex: 1, overflowY: 'auto', padding: '16px 10px', background: '#efeae2', display: 'flex', flexDirection: 'column', gap: '4px' }}
-      >
+      <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '16px 10px', background: '#efeae2', display: 'flex', flexDirection: 'column', gap: '4px' }}>
         {posts.map((post) => {
           const isMine = post.authorUid === user?.uid
           const readers = post.readBy ? Object.keys(post.readBy) : []
@@ -153,36 +146,27 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
                 <div className="chat-bubble">
                   {post.content && <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>}
                   
-                  {/* ✨ GRILLE DE PHOTOS (Style WhatsApp) */}
+                  {/* Affichage Vidéo */}
+                  {post.videoUrl && (
+                    <div style={{ marginTop: 8 }}>
+                      <video 
+                        src={post.videoUrl} 
+                        controls 
+                        style={{ width: '100%', borderRadius: 10, maxHeight: 250, backgroundColor: '#000' }} 
+                      />
+                    </div>
+                  )}
+
+                  {/* Affichage Photos (Grille) */}
                   {images.length > 0 && (
-                    <div style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: images.length === 1 ? '1fr' : '1fr 1fr',
-                      gap: 4, 
-                      marginTop: 8,
-                      borderRadius: 8,
-                      overflow: 'hidden'
-                    }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: images.length === 1 ? '1fr' : '1fr 1fr', gap: 4, marginTop: 8, borderRadius: 8, overflow: 'hidden' }}>
                       {images.slice(0, 4).map((img, i) => {
                         const isLast = i === 3 && images.length > 4
                         return (
-                          <div 
-                            key={i} 
-                            style={{ position: 'relative', cursor: 'pointer', height: images.length === 1 ? 'auto' : 100 }} 
-                            onClick={() => setPhotoActive({ images, index: i })}
-                          >
-                            <img 
-                              src={img} 
-                              alt="Image" 
-                              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }} 
-                            />
-                            {/* Overlay "+X" si plus de 4 photos */}
+                          <div key={i} style={{ position: 'relative', cursor: 'pointer', height: images.length === 1 ? 'auto' : 100 }} onClick={() => setPhotoActive({ images, index: i })}>
+                            <img src={img} alt="Image" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 4 }} />
                             {isLast && (
-                              <div style={{
-                                position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', 
-                                display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                                color: 'white', fontSize: 24, fontWeight: 'bold'
-                              }}>
+                              <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: 24, fontWeight: 'bold' }}>
                                 +{images.length - 3}
                               </div>
                             )}
@@ -220,44 +204,20 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
         })}
       </div>
 
-      {/* ─── VISIONNEUSE PLEIN ÉCRAN (SWIPE + BOUTON SORTIE) ─── */}
+      {/* Visionneuse Photo */}
       {photoActive && (
-        <div 
-          style={{ position: 'fixed', inset: 0, background: 'black', zIndex: 10000, display: 'flex', flexDirection: 'column' }}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-        >
-          {/* Barre du haut avec le bouton fermer */}
+        <div style={{ position: 'fixed', inset: 0, background: 'black', zIndex: 10000, display: 'flex', flexDirection: 'column' }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <div style={{ padding: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'white' }}>
-            <span style={{ fontSize: 14, fontWeight: 'bold' }}>
-              {photoActive.index + 1} / {photoActive.images.length}
-            </span>
-            <button 
-              onClick={() => setPhotoActive(null)} 
-              style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', fontSize: 20, cursor: 'pointer' }}
-            >
-              ✕
-            </button>
+            <span style={{ fontSize: 14, fontWeight: 'bold' }}>{photoActive.index + 1} / {photoActive.images.length}</span>
+            <button onClick={() => setPhotoActive(null)} style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: 40, height: 40, borderRadius: '50%', fontSize: 20, cursor: 'pointer' }}>✕</button>
           </div>
-
-          {/* L'image en grand */}
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 10 }}>
-            <img 
-              src={photoActive.images[photoActive.index]} 
-              alt="Zoom" 
-              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} 
-            />
-          </div>
-          
-          {/* Instructions swipe */}
-          <div style={{ textAlign: 'center', color: '#aaa', padding: 16, fontSize: 12 }}>
-            Glissez à gauche ou à droite pour changer de photo
+            <img src={photoActive.images[photoActive.index]} alt="Zoom" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
           </div>
         </div>
       )}
 
-      {/* ─── MENU CONTEXTUEL ET POPUPS ─── */}
+      {/* Menu contextuel, Info, Edit (inchangés) */}
       {menuPost && (
         <div className="context-menu-overlay" onClick={() => setMenuPost(null)}>
           <div className="context-menu" onClick={(e) => e.stopPropagation()}>
@@ -275,9 +235,7 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
             <button className="modal-close" onClick={() => setInfoPost(null)}>✕</button>
             <h3 style={{ textAlign: 'center', fontSize: 16 }}>Vu par</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0' }}>
-              {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).length === 0 && (
-                <li style={{ textAlign: 'center', color: '#999', fontSize: 14 }}>Personne n'a encore vu ce message.</li>
-              )}
+              {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).length === 0 && <li style={{ textAlign: 'center', color: '#999', fontSize: 14 }}>Personne n'a vu ce message.</li>}
               {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).map(uid => {
                 const reader = allUsers[uid]
                 if (!reader) return null
