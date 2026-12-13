@@ -68,6 +68,7 @@ export default function AdminPanel() {
       await push(ref(db, 'badges'), { name: badgeName, colors })
       setBadgeName('')
       setColor2('')
+      // Le badge va apparaître automatiquement grâce à onValue (unsubBadges)
     } catch (err) {
       setErrorMsg("Erreur Firebase : " + err.message)
     }
@@ -197,6 +198,9 @@ export default function AdminPanel() {
         </form>
         
         <div className="badges-list" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+          {Object.keys(badges).length === 0 && (
+            <p className="muted-small">Aucun badge créé pour le moment.</p>
+          )}
           {Object.entries(badges).map(([id, b]) => (
             <span key={id} className="badge-with-delete">
               <Badge badge={b} />
@@ -271,6 +275,7 @@ export default function AdminPanel() {
                   </label>
                 </td>
                 <td>
+                  {/* ⚠️ C'EST ICI QUE L'ON ATTRIBUE LES BADGES */}
                   {Object.entries(badges).map(([id, b]) => {
                     const has = !!u.badges?.[id]
                     return (
