@@ -12,7 +12,6 @@ import AdminPanel from '../components/AdminPanel'
 import Marketplace from '../components/Marketplace'
 import Testimonies from '../components/Testimonies'
 import PremiumBadge from '../components/PremiumBadge'
-import GroupBoard from '../components/GroupBoard'
 import LeamanBoard from '../components/LeamanBoard'
 import KanegnonBoard from '../components/KanegnonBoard'
 import Avatar from '../components/Avatar'
@@ -119,6 +118,9 @@ export default function Home() {
   ]
 
   const activeGroup = myGroups.find((g) => g.label === tab)
+  
+  // On vérifie si l'onglet actif est un chat (pour bloquer le scroll)
+  const isChatTab = tab === 'Communion Fraternelle' || activeGroup !== undefined
 
   return (
     <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
@@ -147,14 +149,59 @@ export default function Home() {
         ))}
       </nav>
 
-      <main className="tab-content" style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-        {/* ... les autres onglets restent inchangés ... */}
+      {/* 
+        C'EST ICI LA CORRECTION : 
+        On met overflowY: 'auto' par défaut (pour Administration, Profil, etc.)
+        On met overflow: 'hidden' SEULEMENT si c'est un onglet de chat.
+      */}
+      <main className="tab-content" style={{ 
+        flex: 1, 
+        overflowY: isChatTab ? 'hidden' : 'auto', 
+        display: 'flex', 
+        flexDirection: 'column',
+        paddingBottom: isChatTab ? 0 : 60 // Padding en bas uniquement pour les pages normales
+      }}>
         
+        {/* --- ONGLETS CLASSIQUES (Profil, Administration, etc.) --- */}
+        {!isChatTab && (
+          <div style={{ padding: '16px' }}>
+            {tab === 'Direct' && <DirectAudio />}
+            
+            {tab === 'Actualités' && (
+              <div>
+                <h2>Actualités</h2>
+                {canManage('actualites') && <PostComposer basePath="posts/culte" defaultDurationHours={24} />}
+                <PostFeed basePath="posts/culte" canDelete={canManage('actualites')} />
+              </div>
+            )}
+
+            {tab === 'Bible' && <Bible />}
+            {tab === 'Témoignages' && <Testimonies />}
+            {tab === 'Présence' && <Attendance />}
+            {tab === 'Mon profil' && <MyProfile />}
+            
+            {tab === 'Infos travail' && (
+              <div>
+                <h2>Infos travail</h2>
+                {canManage('infosTravail') && <PostComposer basePath="posts/travail" defaultDurationHours={168} />}
+                <PostFeed basePath="posts/travail" canDelete={canManage('infosTravail')} />
+              </div>
+            )}
+            
+            {tab === 'Marché' && <Marketplace />}
+            {tab === 'Rapport de présence' && isAdmin && <AttendanceReport />}
+            {tab === 'Service' && <ServiceDirectory />}
+            {tab === 'Administration' && isAdmin && <AdminPanel />}
+            {tab === 'Leaman' && profile?.sexe === 'femme' && <LeamanBoard />}
+            {tab === 'Kanegnon' && profile?.sexe === 'homme' && <KanegnonBoard />}
+          </div>
+        )}
+
+        {/* --- COMMUNTION FRATERNELLE (Structure Chat plein écran) --- */}
         {tab === 'Communion Fraternelle' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
-            <div style={{ padding: '0 16px' }}>
+            <div style={{ padding: '16px 16px 0' }}>
               <h2>🌍 Communion Fraternelle</h2>
-              <p className="muted-small" style={{ marginBottom: 16 }}>Espace de partage ouvert à tous les membres.</p>
             </div>
             <div style={{ flex: 1, overflow: 'hidden' }}>
               <PostFeed basePath="posts/communion" />
@@ -163,36 +210,12 @@ export default function Home() {
           </div>
         )}
 
-        {/* ... les autres composants (Direct, Bible, etc.) restent inchangés ... */}
-        {tab === 'Direct' && <DirectAudio />}
-        {tab === 'Actualités' && (
-          <div>
-            {canManage('actualites') && <PostComposer basePath="posts/culte" defaultDurationHours={24} />}
-            <PostFeed basePath="posts/culte" canDelete={canManage('actualites')} />
-          </div>
-        )}
-        {tab === 'Bible' && <Bible />}
-        {tab === 'Témoignages' && <Testimonies />}
-        {tab === 'Présence' && <Attendance />}
-        {tab === 'Mon profil' && <MyProfile />}
-        {tab === 'Infos travail' && (
-          <div>
-            {canManage('infosTravail') && <PostComposer basePath="posts/travail" defaultDurationHours={168} />}
-            <PostFeed basePath="posts/travail" canDelete={canManage('infosTravail')} />
-          </div>
-        )}
-        {tab === 'Marché' && <Marketplace />}
-        {tab === 'Rapport de présence' && isAdmin && <AttendanceReport />}
-        {tab === 'Service' && <ServiceDirectory />}
-        {tab === 'Administration' && isAdmin && <AdminPanel />}
-        {tab === 'Leaman' && profile?.sexe === 'femme' && <LeamanBoard />}
-        {tab === 'Kanegnon' && profile?.sexe === 'homme' && <KanegnonBoard />}
-        
+        {/* --- GROUPES & BADGES (Structure Chat plein écran) --- */}
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
-            <div style={{ padding: '0 16px' }}>
+            <div style={{ padding: '16px 16px 0' }}>
               <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>{activeGroup.label}</h2>
-              <p className="muted-small" style={{ marginBottom: 12 }}>Seuls les membres de ce groupe et les admins peuvent voir ces messages.</p>
+              <p className="muted-small" style={{ marginBottom: 12 }}>Seuls les membres de ce groupe peuvent voir ces messages.</p>
             </div>
             <div style={{ flex: 1, overflow: 'hidden' }}>
               <PostFeed basePath={`groupes/${activeGroup.path}`} isBadgeGroup={activeGroup.path.startsWith('badge-')} />
