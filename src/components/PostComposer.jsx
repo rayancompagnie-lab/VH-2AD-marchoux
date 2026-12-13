@@ -9,17 +9,15 @@ const MAX_PHOTOS = 20
 export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
   const { user, profile } = useAuth()
   const [text, setText] = useState('')
-  const [images, setImages] = useState([]) 
+  const [images, setImages] = useState([]) // On stocke le base64
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
-  // Gérer la sélection des photos avec compression automatique
   async function handleImagesChange(e) {
     const files = Array.from(e.target.files)
     if (!files.length) return
 
     setError('')
-    
     const slotsRestants = MAX_PHOTOS - images.length
     if (slotsRestants <= 0) {
       setError(`Tu as déjà sélectionné ${MAX_PHOTOS} photos maximum.`)
@@ -29,16 +27,15 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     const filesToProcess = files.slice(0, slotsRestants)
 
     try {
-      // ✨ C'EST ICI QU'ON COMPRESSE L'IMAGE ✨
-      // On réduit à 500px de large et qualité 0.5 pour que l'image soit légère
+      // ✨ COMPRESSION RENFORCÉE : max 400px de large, qualité 0.4
       const base64s = await Promise.all(
-        filesToProcess.map((f) => fileToResizedBase64(f, 500, 0.5))
+        filesToProcess.map((f) => fileToResizedBase64(f, 400, 0.4))
       )
       
-      // Vérifier que chaque image n'est pas trop lourde (max 150 Ko)
+      // On vérifie que l'image ne dépasse pas 300 Ko (300 000 caractères en base64)
       for (const b64 of base64s) {
-        if (isImageTooLarge(b64, 150)) {
-          setError("Une ou plusieurs images sont trop lourdes (max 150 Ko). Choisis des images plus simples.")
+        if (isImageTooLarge(b64, 300)) { 
+          setError("Une image est trop lourde (max 300 Ko). Choisis une image plus simple.")
           return
         }
       }
@@ -65,6 +62,7 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     const currentText = text
     const currentImages = images
 
+    // Vider l'interface tout de suite
     setText('')
     setImages([])
 
@@ -84,6 +82,7 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     } catch (err) {
       setText(currentText)
       setImages(currentImages)
+      // On affiche la vraie erreur (ça peut être une erreur de règle Firebase)
       setError("Échec de l'envoi : " + err.message)
     } finally {
       setSending(false)
@@ -94,7 +93,6 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     <form onSubmit={handleSubmit} style={{ padding: '10px', background: 'var(--color-bg)', borderTop: '1px solid #ddd', zIndex: 10, display: 'flex', flexDirection: 'column', gap: '8px' }}>
       {error && <p className="error" style={{ margin: 0 }}>{error}</p>}
       
-      {/* Aperçu des images */}
       {images.length > 0 && (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, paddingTop: 4 }}>
           {images.map((img, i) => (
@@ -111,13 +109,7 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
           📷
           <input type="file" accept="image/*" multiple onChange={handleImagesChange} style={{ display: 'none' }} />
         </label>
-        <input 
-          placeholder={images.length > 0 ? `Envoi de ${images.length} photo(s)...` : "Message..."} 
-          value={text} 
-          onChange={(e) => setText(e.target.value)} 
-          disabled={sending} 
-          style={{ flex: 1, padding: '10px 16px', borderRadius: 20, border: '1px solid #ccc', fontSize: 15, outline: 'none' }} 
-        />
+        <input placeholder={images.length > 0 ? `Envoi de ${images.length} photo(s)...` : "Message..."} value={text} onChange={(e) => setText(e.target.value)} disabled={sending} style={{ flex: 1, padding: '10px 16px', borderRadius: 20, border: '1px solid #ccc', fontSize: 15, outline: 'none' }} />
         <button type="submit" disabled={sending || (!text.trim() && images.length === 0)} style={{ background: (sending || (!text.trim() && images.length === 0)) ? '#ccc' : 'var(--color-teal-dark)', color: 'white', border: 'none', width: 40, height: 40, borderRadius: '50%', cursor: (sending || (!text.trim() && images.length === 0)) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
           {sending ? '⏳' : '➤'}
         </button>
