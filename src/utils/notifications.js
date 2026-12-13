@@ -1,7 +1,6 @@
-// utils/notifications.js
 export async function requestNotificationPermission() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    console.warn('Les notifications push ne sont pas supportées par ce navigateur.')
+    console.warn('Notifications non supportées')
     return null
   }
 
@@ -9,10 +8,8 @@ export async function requestNotificationPermission() {
     const permission = await Notification.requestPermission()
     if (permission !== 'granted') return null
 
-    // Enregistrer le Service Worker
     const registration = await navigator.serviceWorker.register('/sw.js')
     
-    // Récupérer l'abonnement existant ou en créer un nouveau
     const subscribeOptions = {
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY)
@@ -30,7 +27,6 @@ export async function requestNotificationPermission() {
   }
 }
 
-// Fonction utilitaire pour convertir la clé en tableau d'octets
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4)
   const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/')
