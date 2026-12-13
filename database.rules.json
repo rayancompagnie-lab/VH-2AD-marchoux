@@ -12,6 +12,16 @@
         "$other": { ".validate": false }
       }
     },
+    "badges": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      "$badgeId": {
+        ".validate": "newData.hasChildren(['name', 'colors'])",
+        "name": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "colors": { ".validate": "newData.hasChildren()" },
+        "$other": { ".validate": false }
+      }
+    },
     "cultes": {
       ".read": "auth != null",
       ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
@@ -86,6 +96,10 @@
           "completedDays": { ".validate": "newData.hasChildren() || newData.val() === null" },
           "createdAt": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
+        },
+        "highlights": {
+          ".write": "auth != null && auth.uid === $uid",
+          "$verseKey": { ".validate": "newData.isString() || newData.val() === null" }
         },
         "createdAt": { ".validate": "newData.isNumber() || newData.val() === null" },
         "badges": {
