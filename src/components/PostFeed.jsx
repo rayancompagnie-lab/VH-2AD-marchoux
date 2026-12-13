@@ -12,11 +12,15 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   const [posts, setPosts] = useState([])
   const [allUsers, setAllUsers] = useState({})
   
+  // États existants pour le menu, l'info et la modification
   const [menuPost, setMenuPost] = useState(null)
   const [infoPost, setInfoPost] = useState(null)
   const [editMode, setEditMode] = useState(false)
   const [editText, setEditText] = useState('')
   
+  // ✨ NOUVEL ÉTAT POUR LA PHOTO EN GRAND
+  const [photoOuverte, setPhotoOuverte] = useState(null)
+
   const scrollRef = useRef(null)
   const longPressTimer = useRef(null)
 
@@ -50,7 +54,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
     return unsubscribe
   }, [basePath, user?.uid, isBadgeGroup])
 
-  // Scroll automatique vers le bas
   useEffect(() => {
     if (scrollRef.current && !editMode) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -101,7 +104,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1, overflow: 'hidden' }}>
       
-      {/* ZONE DES MESSAGES (SCROLLABLE) */}
       <div 
         ref={scrollRef} 
         style={{ 
@@ -133,13 +135,28 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
               <div>
                 <div className="chat-bubble">
                   {post.content && <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>}
+                  
+                  {/* ✨ AFFICHAGE DES IMAGES CLIQUABLES */}
                   {post.images && post.images.length > 0 && (
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
                       {post.images.map((img, i) => (
-                        <img key={i} src={img} alt="Image" style={{ maxWidth: '100%', maxHeight: 200, borderRadius: 10 }} />
+                        <img 
+                          key={i} 
+                          src={img} 
+                          alt="Image" 
+                          onClick={() => setPhotoOuverte(img)} // Ouvre la photo en grand
+                          style={{ 
+                            maxWidth: post.images.length > 1 ? '48%' : '100%', 
+                            maxHeight: 200, 
+                            borderRadius: 10, 
+                            objectFit: 'cover',
+                            cursor: 'pointer' // Curseur pointeur pour montrer que c'est cliquable
+                          }} 
+                        />
                       ))}
                     </div>
                   )}
+
                   <div className="chat-time">
                     {new Date(post.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                     {isMine && <span style={{ marginLeft: 4 }}>✓✓</span>}
@@ -168,7 +185,57 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
         })}
       </div>
 
-      {/* ... les popups menu contextuel, info, edit restent inchangés ... */}
+      {/* ─── VISIONNEUSE PLEIN ÉCRAN (LIGHTBOX) ─── */}
+      {photoOuverte && (
+        <div 
+          style={{ 
+            position: 'fixed', 
+            inset: 0, 
+            background: 'rgba(0,0,0,0.9)', 
+            zIndex: 10000, 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            padding: 20
+          }}
+          onClick={() => setPhotoOuverte(null)}
+        >
+          <button 
+            style={{ 
+              position: 'absolute', 
+              top: 20, 
+              right: 20, 
+              background: 'rgba(255,255,255,0.2)', 
+              color: 'white', 
+              border: 'none', 
+              borderRadius: '50%', 
+              width: 40, 
+              height: 40, 
+              fontSize: 20, 
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            onClick={() => setPhotoOuverte(null)}
+          >
+            ✕
+          </button>
+          <img 
+            src={photoOuverte} 
+            alt="Zoom" 
+            style={{ 
+              maxWidth: '100%', 
+              maxHeight: '100%', 
+              objectFit: 'contain',
+              borderRadius: 8
+            }} 
+            onClick={(e) => e.stopPropagation()} // Empêche la fermeture si on clique sur l'image elle-même
+          />
+        </div>
+      )}
+
+      {/* ─── MENU CONTEXTUEL ET POPUPS ─── */}
       {menuPost && (
         <div className="context-menu-overlay" onClick={() => setMenuPost(null)}>
           <div className="context-menu" onClick={(e) => e.stopPropagation()}>
@@ -186,6 +253,9 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
             <button className="modal-close" onClick={() => setInfoPost(null)}>✕</button>
             <h3 style={{ textAlign: 'center', fontSize: 16 }}>Vu par</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0' }}>
+              {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).length === 0 && (
+                <li style={{ textAlign: 'center', color: '#999', fontSize: 14 }}>Personne n'a encore vu ce message.</li>
+              )}
               {(infoPost.readBy ? Object.keys(infoPost.readBy) : []).map(uid => {
                 const reader = allUsers[uid]
                 if (!reader) return null
