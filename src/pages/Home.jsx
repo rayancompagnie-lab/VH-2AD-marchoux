@@ -119,8 +119,8 @@ export default function Home() {
 
   const activeGroup = myGroups.find((g) => g.label === tab)
   
-  // On définit quels onglets sont des chats (plein écran)
-  const isChatTab = ['Communion Fraternelle', 'Actualités', 'Infos travail'].includes(tab) || activeGroup !== undefined
+  // On ajoute Kanegnon et Leaman à la liste des Chats (plein écran)
+  const isChatTab = ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) || activeGroup !== undefined
 
   return (
     <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
@@ -149,7 +149,6 @@ export default function Home() {
         ))}
       </nav>
 
-      {/* On modifie le style ici pour bloquer le défilement si c'est un chat */}
       <main className="tab-content" style={{ 
         flex: 1, 
         overflowY: isChatTab ? 'hidden' : 'auto', 
@@ -158,7 +157,7 @@ export default function Home() {
         paddingBottom: isChatTab ? 0 : 60
       }}>
         
-        {/* --- ONGLETS CLASSIQUES (défilement normal) --- */}
+        {/* --- ONGLETS CLASSIQUES --- */}
         {!isChatTab && (
           <div style={{ padding: '16px' }}>
             {tab === 'Direct' && <DirectAudio />}
@@ -170,12 +169,10 @@ export default function Home() {
             {tab === 'Rapport de présence' && isAdmin && <AttendanceReport />}
             {tab === 'Service' && <ServiceDirectory />}
             {tab === 'Administration' && isAdmin && <AdminPanel />}
-            {tab === 'Leaman' && profile?.sexe === 'femme' && <LeamanBoard />}
-            {tab === 'Kanegnon' && profile?.sexe === 'homme' && <KanegnonBoard />}
           </div>
         )}
 
-        {/* --- COMMUNION FRATERNELLE (Style Chat) --- */}
+        {/* --- COMMUNION FRATERNELLE --- */}
         {tab === 'Communion Fraternelle' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -188,7 +185,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- ACTUALITÉS (Style Chat, barre de saisie en bas si admin) --- */}
+        {/* --- ACTUALITÉS --- */}
         {tab === 'Actualités' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -201,7 +198,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- INFOS TRAVAIL (Style Chat, barre de saisie en bas si admin) --- */}
+        {/* --- INFOS TRAVAIL --- */}
         {tab === 'Infos travail' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -214,7 +211,17 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- GROUPES & BADGES (Style Chat) --- */}
+        {/* --- KANEGNON --- */}
+        {tab === 'Kanegnon' && (
+          <KanegnonBoard />
+        )}
+
+        {/* --- LEAMAN --- */}
+        {tab === 'Leaman' && (
+          <LeamanBoard />
+        )}
+
+        {/* --- GROUPES & BADGES --- */}
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
