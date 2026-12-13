@@ -1171,3 +1171,9 @@ img { max-width: 100%; display: block; height: auto; }
 .context-menu button.danger {
   color: var(--color-crimson);
 }
+/* Empêcher le zoom sur iPhone (double tap) */
+* {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
