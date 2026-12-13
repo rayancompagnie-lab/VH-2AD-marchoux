@@ -1,5 +1,5 @@
-import { ref, set, push, onValue } from 'firebase/database'
-import { db } from '../firebase'
+import { ref, set, push, onValue, get } from 'firebase/database'
+import { db, auth } from '../firebase' // ✨ On importe auth
 import {
   getCachedMessages,
   saveCachedMessages,
@@ -8,8 +8,6 @@ import {
   removeFromQueue
 } from './messagesCache'
 
-// ─── Écouter Firebase + mettre en cache ───
-// Retourne une fonction unsubscribe
 export function listenMessages(basePath, callback) {
   const messagesRef = ref(db, basePath)
 
@@ -17,37 +15,39 @@ export function listenMessages(basePath, callback) {
     messagesRef,
     (snap) => {
       const data = snap.val() || {}
-
-      // 1. Sauvegarde dans le cache local
       saveCachedMessages(basePath, data)
-
-      // 2. Appelle le callback avec les données fraîches
       callback(data)
     },
     (err) => {
       console.warn('Erreur Firebase, lecture depuis le cache:', err)
-      // 3. Fallback : lecture depuis IndexedDB
       getCachedMessages(basePath).then(callback)
     }
   )
 }
 
-// ─── Envoyer un message (avec gestion hors ligne) ───
 export async function sendMessage(basePath, payload) {
+  // ✨ SÉCURITÉ : On attend que Firebase confirme que l'utilisateur est bien connecté
+  if (!auth.currentUser) {
+    throw new Error("Vous devez être connecté pour envoyer un message.")
+  }
+
   const newRef = push(ref(db, basePath))
   const msgId = newRef.key
-  const fullPayload = { ...payload, id: msgId }
+  
+  // ✨ On injecte l'UID DIRECTEMENT ICI pour être sûr que c'est le bon
+  const safePayload = {
+    ...payload,
+    authorUid: auth.currentUser.uid 
+  }
 
   if (navigator.onLine) {
-    // En ligne : envoi direct
-    await set(newRef, payload)
+    await set(newRef, safePayload)
   } else {
-    // Hors ligne : mise en file d'attente
     console.log('📵 Hors ligne, message en attente')
     await addToQueue({
       id: msgId,
       basePath,
-      payload,
+      payload: safePayload,
       createdAt: Date.now()
     })
   }
@@ -55,8 +55,6 @@ export async function sendMessage(basePath, payload) {
   return msgId
 }
 
-// ─── Envoyer les messages en attente ───
-// À appeler quand on revient en ligne
 export async function flushQueue() {
   const queue = await getQueue()
   if (queue.length === 0) return 0
@@ -79,7 +77,6 @@ export async function flushQueue() {
   return sent
 }
 
-// ─── Détecter le retour en ligne ───
 export function watchOnlineStatus() {
   window.addEventListener('online', () => {
     console.log('🌐 Connexion rétablie')

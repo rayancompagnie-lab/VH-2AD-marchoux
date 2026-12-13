@@ -31,7 +31,7 @@ export default function Bible() {
 
   // Gestion des surlignages
   const [highlights, setHighlights] = useState({})
-  const [menuSelection, setMenuSelection] = useState(null) // { verseNum: 1, text: '...' }
+  const [menuSelection, setMenuSelection] = useState(null)
 
   const version = VERSIONS[versionIdx]
   const langue = version.langue
@@ -69,7 +69,7 @@ export default function Bible() {
     const ch = selectedBook.chapters?.[num - 1] || null
     setChapter(num)
     setChapterData(ch)
-    setMenuSelection(null) // Fermer le menu si on change de chapitre
+    setMenuSelection(null)
   }
 
   function fermerLecture() {
@@ -84,12 +84,10 @@ export default function Bible() {
     setChapterData(null)
   }
 
-  // Marquer un verset avec une couleur
   async function surlignerVerset(verseNum, couleur) {
     if (!user?.uid || !selectedBook) return
     const key = `${selectedBook.book}_${chapter}_${verseNum}`
     
-    // Si on reclique sur la même couleur, on l'enlève
     if (highlights[key] === couleur) {
       await update(ref(db, `users/${user.uid}/highlights`), { [key]: null })
     } else {
@@ -98,7 +96,6 @@ export default function Bible() {
     setMenuSelection(null)
   }
 
-  // Copier le verset
   async function copierVerset(texte) {
     try {
       await navigator.clipboard.writeText(texte)
@@ -163,7 +160,6 @@ export default function Bible() {
           </div>
         )}
 
-        {/* ✨ MENU FLOTTANT DE SÉLECTION ✨ */}
         {menuSelection && (
           <div style={{
             position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)',
@@ -172,7 +168,6 @@ export default function Bible() {
           }}>
             <span style={{ fontWeight: 'bold', color: 'var(--color-teal-dark)' }}>Verset {menuSelection.num}</span>
             
-            {/* Couleurs */}
             <div style={{ display: 'flex', gap: 6 }}>
               {COULEURS.map(c => (
                 <button 
@@ -183,12 +178,10 @@ export default function Bible() {
               ))}
             </div>
 
-            {/* Bouton Copier */}
             <button onClick={() => copierVerset(menuSelection.text)} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer' }} title="Copier">
               📋
             </button>
             
-            {/* Fermer */}
             <button onClick={() => setMenuSelection(null)} style={{ background: 'none', border: 'none', color: '#999', fontSize: 20, cursor: 'pointer' }}>
               ✕
             </button>
@@ -202,6 +195,7 @@ export default function Bible() {
     <div className="bible-page">
       <h2>📖 Bible</h2>
 
+      {/* ✨ DESIGN PROPRE : Sélecteur de version */}
       <div className="bible-versions">
         {VERSIONS.map((v, i) => (
           <button key={v.slug} className={i === versionIdx ? 'bible-version active' : 'bible-version'} onClick={() => changeVersion(i)}>
@@ -210,6 +204,7 @@ export default function Bible() {
         ))}
       </div>
 
+      {/* ✨ DESIGN PROPRE : Sous-onglets (Ancien, Nouveau, Quotidien) */}
       <div className="bible-subtabs">
         {SOUS_ONGLETS.map((s) => (
           <button key={s.key} className={sousOnglet === s.key ? 'bible-subtab active' : 'bible-subtab'} onClick={() => setSousOnglet(s.key)}>
@@ -230,6 +225,7 @@ export default function Bible() {
         />
       )}
 
+      {/* ✨ DESIGN PROPRE : Grille des livres */}
       {sousOnglet !== 'quotidien' && (
         <div className="bible-books">
           {booksOfTab.map((b) => (
