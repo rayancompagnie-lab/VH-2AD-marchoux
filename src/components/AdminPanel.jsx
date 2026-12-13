@@ -28,6 +28,7 @@ export default function AdminPanel() {
   const [badgeName, setBadgeName] = useState('')
   const [color1, setColor1] = useState('#6b46c1')
   const [color2, setColor2] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
     const unsubUsers = onValue(ref(db, 'users'), (snap) => {
@@ -46,58 +47,67 @@ export default function AdminPanel() {
   if (!isAdmin) return null
 
   async function setRole(uid, role) {
-    await set(ref(db, `users/${uid}/role`), role)
+    try { await set(ref(db, `users/${uid}/role`), role) } catch (e) { alert(e.message) }
   }
 
   async function togglePremium(uid, current) {
-    await set(ref(db, `users/${uid}/premium`), !current)
+    try { await set(ref(db, `users/${uid}/premium`), !current) } catch (e) { alert(e.message) }
   }
 
   async function toggleSecteur(uid, secteurKey, current) {
-    await set(ref(db, `users/${uid}/secteurs/${secteurKey}`), !current)
+    try { await set(ref(db, `users/${uid}/secteurs/${secteurKey}`), !current) } catch (e) { alert(e.message) }
   }
 
   async function createBadge(e) {
     e.preventDefault()
-    if (!badgeName) return
-    const colors = color2 ? [color1, color2] : [color1]
-    await push(ref(db, 'badges'), { name: badgeName, colors })
-    setBadgeName('')
-    setColor2('')
+    setErrorMsg('')
+    if (!badgeName.trim()) return
+
+    try {
+      const colors = color2 ? [color1, color2] : [color1]
+      await push(ref(db, 'badges'), { name: badgeName, colors })
+      setBadgeName('')
+      setColor2('')
+    } catch (err) {
+      setErrorMsg("Erreur Firebase : " + err.message)
+    }
   }
 
   async function deleteBadge(id, name) {
     if (!window.confirm(`Supprimer définitivement le badge "${name}" ?`)) return
-    await remove(ref(db, `badges/${id}`))
+    try { await remove(ref(db, `badges/${id}`)) } catch (e) { alert(e.message) }
   }
 
   async function toggleBadge(uid, badgeId, has) {
-    if (has) {
-      await remove(ref(db, `users/${uid}/badges/${badgeId}`))
-    } else {
-      await set(ref(db, `users/${uid}/badges/${badgeId}`), true)
-    }
+    try {
+      if (has) {
+        await remove(ref(db, `users/${uid}/badges/${badgeId}`))
+      } else {
+        await set(ref(db, `users/${uid}/badges/${badgeId}`), true)
+      }
+    } catch (e) { alert(e.message) }
   }
 
   async function deleteMember(uid, nomComplet) {
     const ok = window.confirm(
-      `Supprimer définitivement la fiche de ${nomComplet} de la base de données ?\n\n` +
+      `Supprimer définitivement la fiche de ${nomComplet} ?\n\n` +
       `⚠️ Pense aussi à supprimer son compte dans Firebase Authentication.`
     )
     if (!ok) return
-    await remove(ref(db, `users/${uid}`))
+    try { await remove(ref(db, `users/${uid}`)) } catch (e) { alert(e.message) }
   }
 
   async function assignPatriarche(tribuKey, uid) {
-    if (uid === '') {
-      if (!window.confirm(`Retirer le patriarche de la tribu ${tribuKey} ?`)) return
-      await removePatriarche(tribuKey)
-    } else {
-      await setPatriarche(tribuKey, uid)
-    }
+    try {
+      if (uid === '') {
+        if (!window.confirm(`Retirer le patriarche de la tribu ${tribuKey} ?`)) return
+        await removePatriarche(tribuKey)
+      } else {
+        await setPatriarche(tribuKey, uid)
+      }
+    } catch (e) { alert(e.message) }
   }
 
-  // Membres groupés par tribu (pour le sélecteur de patriarche)
   const tribusUsers = {}
   for (const u of users) {
     if (u.tribu) {
@@ -166,11 +176,15 @@ export default function AdminPanel() {
       {/* 4. BADGES */}
       <section>
         <h3>Créer un badge</h3>
+        {errorMsg && <p className="error" style={{ marginBottom: 10 }}>{errorMsg}</p>}
+        
         <form onSubmit={createBadge} className="badge-form">
           <input
+            type="text"
             placeholder="Nom du badge (ex: Chorale)"
             value={badgeName}
             onChange={(e) => setBadgeName(e.target.value)}
+            required
           />
           <input type="color" value={color1} onChange={(e) => setColor1(e.target.value)} />
           <input
@@ -181,7 +195,8 @@ export default function AdminPanel() {
           />
           <button type="submit">Créer</button>
         </form>
-        <div className="badges-list">
+        
+        <div className="badges-list" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
           {Object.entries(badges).map(([id, b]) => (
             <span key={id} className="badge-with-delete">
               <Badge badge={b} />
