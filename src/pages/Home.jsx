@@ -119,8 +119,8 @@ export default function Home() {
 
   const activeGroup = myGroups.find((g) => g.label === tab)
   
-  // On vérifie si l'onglet actif est un chat (pour bloquer le scroll)
-  const isChatTab = tab === 'Communion Fraternelle' || activeGroup !== undefined
+  // On définit quels onglets sont des chats (plein écran)
+  const isChatTab = ['Communion Fraternelle', 'Actualités', 'Infos travail'].includes(tab) || activeGroup !== undefined
 
   return (
     <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
@@ -149,45 +149,23 @@ export default function Home() {
         ))}
       </nav>
 
-      {/* 
-        C'EST ICI LA CORRECTION : 
-        On met overflowY: 'auto' par défaut (pour Administration, Profil, etc.)
-        On met overflow: 'hidden' SEULEMENT si c'est un onglet de chat.
-      */}
+      {/* On modifie le style ici pour bloquer le défilement si c'est un chat */}
       <main className="tab-content" style={{ 
         flex: 1, 
         overflowY: isChatTab ? 'hidden' : 'auto', 
         display: 'flex', 
         flexDirection: 'column',
-        paddingBottom: isChatTab ? 0 : 60 // Padding en bas uniquement pour les pages normales
+        paddingBottom: isChatTab ? 0 : 60
       }}>
         
-        {/* --- ONGLETS CLASSIQUES (Profil, Administration, etc.) --- */}
+        {/* --- ONGLETS CLASSIQUES (défilement normal) --- */}
         {!isChatTab && (
           <div style={{ padding: '16px' }}>
             {tab === 'Direct' && <DirectAudio />}
-            
-            {tab === 'Actualités' && (
-              <div>
-                <h2>Actualités</h2>
-                {canManage('actualites') && <PostComposer basePath="posts/culte" defaultDurationHours={24} />}
-                <PostFeed basePath="posts/culte" canDelete={canManage('actualites')} />
-              </div>
-            )}
-
             {tab === 'Bible' && <Bible />}
             {tab === 'Témoignages' && <Testimonies />}
             {tab === 'Présence' && <Attendance />}
             {tab === 'Mon profil' && <MyProfile />}
-            
-            {tab === 'Infos travail' && (
-              <div>
-                <h2>Infos travail</h2>
-                {canManage('infosTravail') && <PostComposer basePath="posts/travail" defaultDurationHours={168} />}
-                <PostFeed basePath="posts/travail" canDelete={canManage('infosTravail')} />
-              </div>
-            )}
-            
             {tab === 'Marché' && <Marketplace />}
             {tab === 'Rapport de présence' && isAdmin && <AttendanceReport />}
             {tab === 'Service' && <ServiceDirectory />}
@@ -197,7 +175,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- COMMUNTION FRATERNELLE (Structure Chat plein écran) --- */}
+        {/* --- COMMUNION FRATERNELLE (Style Chat) --- */}
         {tab === 'Communion Fraternelle' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -210,7 +188,33 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- GROUPES & BADGES (Structure Chat plein écran) --- */}
+        {/* --- ACTUALITÉS (Style Chat, barre de saisie en bas si admin) --- */}
+        {tab === 'Actualités' && (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
+            <div style={{ padding: '16px 16px 0' }}>
+              <h2>Actualités</h2>
+            </div>
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <PostFeed basePath="posts/culte" canDelete={canManage('actualites')} />
+            </div>
+            {canManage('actualites') && <PostComposer basePath="posts/culte" defaultDurationHours={24} />}
+          </div>
+        )}
+
+        {/* --- INFOS TRAVAIL (Style Chat, barre de saisie en bas si admin) --- */}
+        {tab === 'Infos travail' && (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
+            <div style={{ padding: '16px 16px 0' }}>
+              <h2>Infos travail</h2>
+            </div>
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <PostFeed basePath="posts/travail" canDelete={canManage('infosTravail')} />
+            </div>
+            {canManage('infosTravail') && <PostComposer basePath="posts/travail" defaultDurationHours={168} />}
+          </div>
+        )}
+
+        {/* --- GROUPES & BADGES (Style Chat) --- */}
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
