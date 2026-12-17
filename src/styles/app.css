@@ -821,9 +821,10 @@ img { max-width: 100%; display: block; height: auto; }
   font-size: 15px;
   line-height: 1.4;
   position: relative;
-  white-space: pre-wrap;
-  word-break: normal;
-  overflow-wrap: break-word;
+  white-space: pre-wrap;      /* garde les retours à la ligne */
+  word-break: normal;         /* ne coupe jamais au milieu d'un mot */
+  overflow-wrap: normal;      /* ne force pas la césure */
+  hyphens: none;              /* désactive la coupure avec tiret */
   box-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
 
