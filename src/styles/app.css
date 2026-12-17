@@ -821,11 +821,12 @@ img { max-width: 100%; display: block; height: auto; }
   font-size: 15px;
   line-height: 1.4;
   position: relative;
-  white-space: pre-wrap;      /* garde les retours à la ligne */
-  word-break: normal;         /* ne coupe jamais au milieu d'un mot */
-  overflow-wrap: normal;      /* ne force pas la césure */
-  hyphens: none;              /* désactive la coupure avec tiret */
+  white-space: pre-wrap;          /* garde les retours à la ligne manuels */
+  word-break: break-word;         /* ne coupe un mot QUE s'il dépasse la bulle */
+  overflow-wrap: anywhere;        /* coupe en dernier recours si pas d'espace */
+  hyphens: none;                  /* pas de tiret automatique */
   box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  overflow: hidden;               /* sécurité : rien ne dépasse de la bulle */
 }
 
 .chat-row.mine .chat-bubble {
