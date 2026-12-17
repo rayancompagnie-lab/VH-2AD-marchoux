@@ -127,8 +127,23 @@ img { max-width: 100%; display: block; height: auto; }
   color: var(--color-text-muted);
 }
 
+.password-field { position: relative; display: flex; }
+.password-field input { flex: 1; padding-right: 40px; }
+.toggle-password {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 6px 8px;
+}
+
 .error { color: var(--color-crimson-dark); font-size: 13px; font-weight: 600; }
 .success { color: var(--color-green); font-size: 13px; font-weight: 600; }
+.muted-small { font-size: 12px; color: var(--color-text-muted); }
 
 /* ---------- Topbar ---------- */
 .topbar {
@@ -173,7 +188,6 @@ img { max-width: 100%; display: block; height: auto; }
   cursor: pointer;
   color: white;
 }
-.user-mini-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
 .user-mini span { white-space: nowrap; }
 
 .premium-badge {
@@ -187,6 +201,20 @@ img { max-width: 100%; display: block; height: auto; }
   margin-left: 4px;
   vertical-align: middle;
 }
+
+.premium-request-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #1a73e8;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+  text-decoration: none;
+  cursor: pointer;
+}
+.premium-request-badge:hover { filter: brightness(1.1); }
 
 /* ---------- Tabs ---------- */
 .tabs {
@@ -247,7 +275,7 @@ img { max-width: 100%; display: block; height: auto; }
   overflow-wrap: break-word;
   word-wrap: break-word;
 }
-.member-card-body { flex: 1; min-width: 0; }
+.member-card-body { flex: 1; min-width: 0; cursor: pointer; }
 .member-card .contact-btn { margin-top: 12px; align-self: stretch; text-align: center; }
 .member-avatar {
   width: 64px; height: 64px;
@@ -260,6 +288,8 @@ img { max-width: 100%; display: block; height: auto; }
 .member-card .titre { font-size: 13px; color: var(--color-crimson-dark); font-weight: 600; overflow-wrap: break-word; }
 .member-card .service { font-weight: 600; margin-top: 4px; overflow-wrap: break-word; }
 .member-card .contact, .member-card .lieu { font-size: 13px; color: var(--color-text-muted); overflow-wrap: break-word; }
+.see-more { font-size: 12px; color: var(--color-teal); font-weight: 600; margin-top: 8px; }
+
 .contact-btn {
   display: inline-block;
   margin-top: 10px;
@@ -284,6 +314,60 @@ img { max-width: 100%; display: block; height: auto; }
   margin-top: 6px;
 }
 
+/* ---------- Market ---------- */
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.market-card {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  border-top: 3px solid var(--color-crimson);
+}
+.market-card h3 { margin: 8px 0 4px; color: var(--color-teal-dark); font-size: 15px; }
+.market-image { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; }
+.market-author { font-size: 12px; color: var(--color-text-muted); margin-bottom: 6px; }
+
+.market-feed { display: flex; flex-direction: column; gap: 18px; }
+.market-card-large {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  border-top: 3px solid var(--color-gold);
+}
+.market-gallery {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+}
+.market-image-large {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.market-gallery img { min-width: 100%; }
+.market-card-body { padding: 16px; }
+.market-card-body h3 { margin: 0 0 4px; color: var(--color-teal-dark); font-size: 18px; }
+.market-description { white-space: pre-wrap; margin: 0; }
+.order-btn {
+  display: block;
+  text-align: center;
+  background: var(--color-green);
+  color: white;
+  padding: 14px;
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+}
+.order-btn:hover { filter: brightness(1.08); }
+.market-card-large .delete-btn { margin: 10px 16px 16px; }
+
 /* ---------- Posts & Admin ---------- */
 .post-card {
   background: var(--color-surface);
@@ -304,6 +388,17 @@ img { max-width: 100%; display: block; height: auto; }
   flex-wrap: wrap;
 }
 .post-header strong { color: var(--color-teal-dark); }
+
+.reactions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.reaction {
+  border: 1px solid #e6dfc9;
+  background: white;
+  border-radius: 16px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.reaction.active { background: var(--color-gold-light); border-color: var(--color-gold); }
 
 .admin-panel section {
   background: var(--color-surface);
@@ -329,38 +424,20 @@ img { max-width: 100%; display: block; height: auto; }
 .admin-table th { color: var(--color-teal-dark); }
 .badge-checkbox { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; font-size: 12px; }
 
+.badge-with-delete { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
+.badge-delete-x {
+  background: none;
+  border: none;
+  color: var(--color-crimson-dark);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 2px;
+}
+
 /* ---------- My profile ---------- */
 .profile-summary { margin-bottom: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .profile-avatar { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid var(--color-gold); margin-bottom: 8px; }
 .profile-summary .muted { color: var(--color-text-muted); font-size: 13px; }
-
-.premium-request-badge {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  background: #1a73e8;
-  color: white;
-  font-size: 11px;
-  font-weight: 700;
-  vertical-align: middle;
-  text-decoration: none;
-  cursor: pointer;
-}
-.premium-request-badge:hover { filter: brightness(1.1); }
-
-.password-field { position: relative; display: flex; }
-.password-field input { flex: 1; padding-right: 40px; }
-.toggle-password {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  padding: 6px 8px;
-}
 
 .delete-btn {
   background: var(--color-crimson-dark);
@@ -373,6 +450,9 @@ img { max-width: 100%; display: block; height: auto; }
   margin-top: 8px;
 }
 
+.testimony-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+/* ---------- Error boundary ---------- */
 .error-boundary {
   max-width: 420px;
   margin: 80px auto;
@@ -394,6 +474,7 @@ img { max-width: 100%; display: block; height: auto; }
   font-weight: 700;
 }
 
+/* ---------- Modal ---------- */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -424,30 +505,296 @@ img { max-width: 100%; display: block; height: auto; }
   cursor: pointer;
   color: var(--color-text-muted);
 }
+.modal-photos { display: flex; gap: 8px; margin: 10px 0; }
+.modal-photos img { width: 50%; border-radius: 10px; object-fit: cover; height: 160px; border: 2px solid var(--color-gold); }
+.modal-card p { margin: 6px 0; font-size: 14px; }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 700px) {
-  .topbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 12px 14px;
-  }
-  .brand { justify-content: center; text-align: center; }
-  .brand h1 { font-size: 14px; white-space: normal; text-align: center; }
-  .user-chip { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-  .user-mini { justify-content: center; width: 100%; }
-  .user-mini span { white-space: normal; text-align: center; }
-  
-  .tabs { display: flex; flex-wrap: wrap; justify-content: center; padding: 10px 10px; gap: 6px; }
-  .tab { flex: 0 1 auto; padding: 6px 10px; font-size: 11px; white-space: nowrap; }
-  .tab-content { padding: 14px 10px 60px; max-width: 100%; }
+/* ---------- Avatar picker ---------- */
+.avatar-picker {
+  background: #faf7ee;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--color-gold);
+}
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.avatar-choice {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s;
+  padding: 0;
+}
+.avatar-choice:hover { transform: scale(1.08); }
+.avatar-choice.selected { transform: scale(1.05); }
+
+/* ---------- Bible ---------- */
+.bible-page h2,
+.bible-reader h2 {
+  color: var(--color-teal-dark);
+  font-size: 19px;
+}
+
+/* 3 boutons principaux : Louis Segond / King James / Lecture quotidienne */
+.bible-main-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.bible-main-tab {
+  padding: 10px 18px;
+  border: 2px solid var(--color-gold);
+  border-radius: 25px;
+  background: var(--color-surface);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-teal-dark);
+  transition: all 0.2s;
+}
+
+.bible-main-tab.active {
+  background: linear-gradient(120deg, var(--color-teal-dark), var(--color-teal));
+  border-color: var(--color-teal-dark);
+  color: white;
+  box-shadow: 0 4px 12px rgba(13, 79, 79, 0.25);
+}
+
+.bible-versions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.bible-version {
+  padding: 8px 14px;
+  border: 2px solid var(--color-gold);
+  border-radius: 20px;
+  background: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-teal-dark);
+  transition: all 0.15s;
+}
+.bible-version.active {
+  background: linear-gradient(120deg, var(--color-gold), var(--color-gold-light));
+  color: var(--color-teal-dark);
+}
+
+.bible-subtabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.bible-subtab {
+  padding: 8px 16px;
+  border: 1px solid #e6dfc9;
+  border-radius: 20px;
+  background: var(--color-surface);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-teal-dark);
+}
+.bible-subtab.active {
+  background: var(--color-teal-dark);
+  border-color: var(--color-teal-dark);
+  color: white;
+}
+
+.bible-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.bible-book {
+  padding: 10px 12px;
+  border: 1px solid #e6dfc9;
+  border-radius: 10px;
+  background: var(--color-surface);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-teal-dark);
+  text-align: left;
+  transition: background 0.15s;
+}
+.bible-book:hover {
+  background: #faf7ee;
+  border-color: var(--color-gold);
+}
+
+.bible-back {
+  background: none;
+  border: none;
+  color: var(--color-teal);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.bible-nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.bible-nav button {
+  padding: 8px 14px;
+  border: 1px solid #e6dfc9;
+  border-radius: 8px;
+  background: var(--color-surface);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-teal-dark);
+}
+.bible-nav button:disabled { opacity: 0.4; cursor: default; }
+.bible-nav select {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #ddd6c8;
+  font-size: 13px;
+  background: #fdfcf9;
+}
+
+.bible-chapter {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  border-top: 4px solid var(--color-gold);
+}
+.bible-chapter h3 {
+  color: var(--color-teal-dark);
+  margin-top: 0;
+  font-size: 17px;
+}
+.bible-verses {
+  font-family: Georgia, serif;
+  line-height: 1.8;
+  font-size: 15px;
+  color: #2a3a38;
+}
+.bible-verse { margin: 0 0 8px 0; }
+.bible-verse sup {
+  color: var(--color-gold);
+  font-weight: 700;
+  font-size: 11px;
+  margin-right: 4px;
+}
+
+.bible-daily {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--color-gold);
+}
+.bible-daily-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.bible-daily-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-teal-dark);
+}
+.bible-daily-form select,
+.bible-daily-form input {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #ddd6c8;
+  font-size: 13px;
+  background: #fdfcf9;
+}
+.bible-daily-form button {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-crimson);
+  color: white;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+}
+.bible-plan-list { margin-top: 16px; }
+.bible-plan-list h3 { color: var(--color-teal-dark); font-size: 15px; margin-bottom: 10px; }
+.bible-plan-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee7d5;
+}
+.bible-plan-day-num {
+  font-weight: 700;
+  color: var(--color-gold);
+  min-width: 60px;
+  font-size: 13px;
+}
+.bible-plan-day-btn {
+  background: none;
+  border: none;
+  color: var(--color-teal);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.bible-plan-day-btn:hover {
+  background: #faf7ee;
+  color: var(--color-crimson);
+}
+.bible-plan-check {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+.bible-plan-check.read { opacity: 0.6; }
+.bible-plan-check:hover { transform: scale(1.15); }
+
+/* ---------- Offline banner ---------- */
+.offline-banner {
+  background: linear-gradient(120deg, #fff3cd, #ffe8a3);
+  border: 1px solid #d4af37;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b5300;
+  text-align: center;
 }
 
 /* ══════════════════════════════════════════
-   NOUVEAU CHAT (Style WhatsApp)
+   CHAT (Style WhatsApp)
    ══════════════════════════════════════════ */
-
 .chat-messages {
   flex: 1;
   overflow-y: auto;
@@ -486,30 +833,55 @@ img { max-width: 100%; display: block; height: auto; }
   border-bottom-right-radius: 4px;
 }
 .chat-row.other .chat-bubble {
-  background: var(--color-surface); 
+  background: var(--color-surface);
   color: var(--color-text);
   border-bottom-left-radius: 4px;
 }
 
-.chat-author-name { font-size: 11px; color: var(--color-text-muted); margin-bottom: 4px; margin-left: 8px; }
-.chat-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; }
+.chat-author-name {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+  margin-left: 8px;
+}
+.chat-time {
+  font-size: 10px;
+  opacity: 0.7;
+  margin-top: 4px;
+  text-align: right;
+}
 
-/* ✨ BARRE DE SAISIE FIXÉE EN BAS ✨ */
+.read-by-container {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 4px;
+  gap: 4px;
+}
+.read-by-avatars { display: flex; flex-direction: row-reverse; }
+.read-by-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-bg);
+  margin-left: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
 .chat-input-bar {
   display: flex;
   gap: 8px;
   padding: 10px;
-  background: var(--color-bg); 
+  background: var(--color-bg);
   border-top: 1px solid #ddd;
   align-items: center;
   z-index: 10;
-  
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  
-  /* Sécurité pour l'iPhone (encoche en bas) */
-  padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }
 
 .chat-input-bar input {
@@ -535,7 +907,6 @@ img { max-width: 100%; display: block; height: auto; }
   font-size: 18px;
 }
 
-/* Menu contextuel */
 .context-menu-overlay {
   position: fixed;
   inset: 0;
@@ -565,6 +936,45 @@ img { max-width: 100%; display: block; height: auto; }
   color: var(--color-text);
 }
 .context-menu button.danger { color: var(--color-crimson); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 700px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .brand { justify-content: center; text-align: center; }
+  .brand h1 { font-size: 14px; white-space: normal; text-align: center; }
+  .user-chip { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .user-mini { justify-content: center; width: 100%; }
+  .user-mini span { white-space: normal; text-align: center; }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 10px 10px;
+    gap: 6px;
+  }
+  .tab { flex: 0 1 auto; padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+  .tab-content { padding: 14px 10px 60px; max-width: 100%; }
+
+  .member-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .member-card { padding: 10px; }
+  .member-card h3 { font-size: 14px; }
+  .member-avatar { width: 52px; height: 52px; }
+
+  .bible-books { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .bible-book { font-size: 12px; padding: 8px 10px; }
+  .bible-verses { font-size: 14px; line-height: 1.7; }
+  .bible-daily-form { flex-direction: column; align-items: stretch; }
+  .bible-daily-form select,
+  .bible-daily-form input,
+  .bible-daily-form button { width: 100%; }
+  .bible-main-tab { flex: 1 1 auto; text-align: center; padding: 9px 12px; font-size: 13px; }
+}
 
 /* Empêcher le zoom sur iPhone */
 * {
