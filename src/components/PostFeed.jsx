@@ -20,7 +20,7 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
   const [photoActive, setPhotoActive] = useState(null)
   const [touchStart, setTouchStart] = useState(null)
   const [touchEnd, setTouchEnd] = useState(null)
-  const minSwipeDistance = 50 
+  const minSwipeDistance = 50
 
   const scrollRef = useRef(null)
   const longPressTimer = useRef(null)
@@ -44,7 +44,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
       const list = Object.entries(data).filter(([, p]) => !isExpired(p)).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
       setPosts(list)
 
-      // ✅ Marquer automatiquement comme lu (pour CHAQUE utilisateur sur les messages des autres)
       if (user?.uid) {
         list.forEach(post => {
           if (post.authorUid !== user.uid && !post.readBy?.[user.uid]) {
@@ -113,10 +112,10 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
     const distance = touchStart - touchEnd
     const isLeftSwipe = distance > minSwipeDistance
     const isRightSwipe = distance < -minSwipeDistance
-    if (isLeftSwipe && photoActive.index < photoActive.images.length - 1) {
+    if (isLeftSwipe && photoActive && photoActive.index < photoActive.images.length - 1) {
       setPhotoActive({ ...photoActive, index: photoActive.index + 1 })
     }
-    if (isRightSwipe && photoActive.index > 0) {
+    if (isRightSwipe && photoActive && photoActive.index > 0) {
       setPhotoActive({ ...photoActive, index: photoActive.index - 1 })
     }
   }
@@ -131,7 +130,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
         {posts.map((post) => {
           const isMine = post.authorUid === user?.uid
           
-          // ✅ On filtre les lecteurs : TOUJOURS enlever l'auteur lui-même du "vu par"
           const allReaderUids = post.readBy ? Object.keys(post.readBy) : []
           const readers = allReaderUids.filter(uid => uid !== post.authorUid)
           
@@ -148,8 +146,15 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
               onTouchMove={endPress}
               onContextMenu={(e) => handleContextMenu(e, post)}
             >
-              {!isMine && <div className="chat-author-name">{post.authorName}</div>}
-              <div>
+              {/* ✅ Conteneur max 80% aligné à droite/gauche selon l'auteur */}
+              <div style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: isMine ? 'flex-end' : 'flex-start',
+                maxWidth: '80%'
+              }}>
+                {!isMine && <div className="chat-author-name">{post.authorName}</div>}
+
                 <div className="chat-bubble">
                   {post.content && <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>}
                   
@@ -196,7 +201,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
                   </div>
                 </div>
 
-                {/* ✅ "Vu par" affiché UNIQUEMENT sur les messages de l'auteur ET seulement si quelqu'un d'autre a lu */}
                 {isMine && readers.length > 0 && (
                   <div className="read-by-container">
                     <div className="read-by-avatars">
@@ -259,7 +263,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
           <div className="context-menu" onClick={(e) => e.stopPropagation()}>
             {canEditPost(menuPost) && <button onClick={() => handleEditStart(menuPost)}>✏️ Modifier</button>}
             {canDeletePost(menuPost) && <button className="danger" onClick={() => handleDelete(menuPost)}>🗑️ Supprimer</button>}
-            {/* ✅ "Info" uniquement pour MES messages */}
             {menuPost.authorUid === user?.uid && (
               <button onClick={() => handleShowInfo(menuPost)}>ℹ️ Info</button>
             )}
@@ -276,7 +279,6 @@ export default function PostFeed({ basePath, canDelete, isBadgeGroup }) {
             <h3 style={{ textAlign: 'center', fontSize: 16 }}>Vu par</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: '16px 0' }}>
               {(() => {
-                // ✅ On recalcule les lecteurs depuis le post live (pas celui du menu qui peut être périmé)
                 const livePost = posts.find(p => p.id === infoPost.id) || infoPost
                 const allUids = livePost.readBy ? Object.keys(livePost.readBy) : []
                 const otherUids = allUids.filter(uid => uid !== infoPost.authorUid)
