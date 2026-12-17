@@ -82,6 +82,7 @@ export default function Home() {
     const users = Object.values(allUsers)
     const groups = []
 
+    // Groupe Tribu
     if (profile.tribu) {
       const count = users.filter((u) => u.tribu === profile.tribu).length
       if (count >= 2) {
@@ -90,6 +91,7 @@ export default function Home() {
       }
     }
 
+    // Groupe Statut
     if (profile.statutRelationnel) {
       const count = users.filter((u) => u.statutRelationnel === profile.statutRelationnel).length
       if (count >= 2) {
@@ -98,10 +100,18 @@ export default function Home() {
       }
     }
 
-    Object.keys(profile.badges || {}).forEach((badgeId) => {
-      const count = users.filter((u) => u.badges?.[badgeId]).length
+    // ✅ Groupes de Badges : on ignore les badges supprimés / fantômes
+    Object.entries(profile.badges || {}).forEach(([badgeId, hasBadge]) => {
+      if (hasBadge !== true) return
+      const badgeMeta = allBadges[badgeId]
+      if (!badgeMeta || !badgeMeta.name) return
+
+      const count = users.filter((u) => u.badges?.[badgeId] === true).length
       if (count >= 2) {
-        groups.push({ path: `badge-${badgeId}`, label: `Salon ${allBadges[badgeId]?.name || 'Badge'}` })
+        groups.push({
+          path: `badge-${badgeId}`,
+          label: `Salon ${badgeMeta.name}`
+        })
       }
     })
 
@@ -117,8 +127,18 @@ export default function Home() {
     ...myGroups.map((g) => g.label)
   ]
 
+  // ✅ Si l’onglet courant n’existe plus (ex: badge supprimé), on revient à l’accueil
+  useEffect(() => {
+    if (!visibleTabs.includes(tab)) {
+      setTab('Communion Fraternelle')
+    }
+  }, [visibleTabs, tab])
+
   const activeGroup = myGroups.find((g) => g.label === tab)
-  const isChatTab = ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) || activeGroup !== undefined
+
+  const isChatTab =
+    ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) ||
+    activeGroup !== undefined
 
   return (
     <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
@@ -143,22 +163,22 @@ export default function Home() {
 
       <nav className="tabs">
         {visibleTabs.map((t) => (
-          <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>{t}</button>
+          <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>
+            {t}
+          </button>
         ))}
       </nav>
 
-      {/* 
-        La clé est ici : on met overflowY: 'auto' pour les pages normales, 
-        et 'hidden' pour les chats. On retire le paddingBottom global.
-      */}
-      <main className="tab-content" style={{ 
-        flex: 1, 
-        overflowY: isChatTab ? 'hidden' : 'auto', 
-        display: 'flex', 
-        flexDirection: 'column',
-        padding: isChatTab ? 0 : '16px' 
-      }}>
-        
+      <main
+        className="tab-content"
+        style={{
+          flex: 1,
+          overflowY: isChatTab ? 'hidden' : 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: isChatTab ? 0 : '16px'
+        }}
+      >
         {/* --- ONGLETS CLASSIQUES --- */}
         {!isChatTab && (
           <div style={{ paddingBottom: '60px' }}>
@@ -213,6 +233,7 @@ export default function Home() {
           </div>
         )}
 
+        {/* --- KANEGNON / LEAMAN --- */}
         {tab === 'Kanegnon' && <KanegnonBoard />}
         {tab === 'Leaman' && <LeamanBoard />}
 
@@ -220,11 +241,18 @@ export default function Home() {
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
-              <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>{activeGroup.label}</h2>
-              <p className="muted-small" style={{ marginBottom: 12 }}>Seuls les membres de ce groupe peuvent voir ces messages.</p>
+              <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>
+                {activeGroup.label}
+              </h2>
+              <p className="muted-small" style={{ marginBottom: 12 }}>
+                Seuls les membres de ce groupe peuvent voir ces messages.
+              </p>
             </div>
             <div style={{ flex: 1, overflow: 'hidden' }}>
-              <PostFeed basePath={`groupes/${activeGroup.path}`} isBadgeGroup={activeGroup.path.startsWith('badge-')} />
+              <PostFeed
+                basePath={`groupes/${activeGroup.path}`}
+                isBadgeGroup={activeGroup.path.startsWith('badge-')}
+              />
             </div>
             <PostComposer basePath={`groupes/${activeGroup.path}`} defaultDurationHours={168} />
           </div>
