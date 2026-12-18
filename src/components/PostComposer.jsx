@@ -3,15 +3,18 @@ import { useAuth } from '../context/AuthContext'
 import { computeExpiresAt } from '../utils/ttl'
 import { sendMessage } from '../utils/messagesSync'
 import { fileToResizedBase64, isImageTooLarge } from '../utils/images'
+import { getRoomGradient } from '../utils/colors'
 
 const MAX_PHOTOS = 20
 
-export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
+export default function PostComposer({ basePath, defaultDurationHours = 24, roomColors }) {
   const { user, profile } = useAuth()
   const [text, setText] = useState('')
-  const [images, setImages] = useState([]) // On stocke le base64
+  const [images, setImages] = useState([])
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+
+  const sendBg = getRoomGradient(roomColors, 'var(--color-teal-dark)')
 
   async function handleImagesChange(e) {
     const files = Array.from(e.target.files)
@@ -27,23 +30,21 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     const filesToProcess = files.slice(0, slotsRestants)
 
     try {
-      // ✨ COMPRESSION RENFORCÉE : max 400px de large, qualité 0.4
       const base64s = await Promise.all(
         filesToProcess.map((f) => fileToResizedBase64(f, 400, 0.4))
       )
-      
-      // On vérifie que l'image ne dépasse pas 300 Ko (300 000 caractères en base64)
+
       for (const b64 of base64s) {
-        if (isImageTooLarge(b64, 300)) { 
-          setError("Une image est trop lourde (max 300 Ko). Choisis une image plus simple.")
+        if (isImageTooLarge(b64, 300)) {
+          setError('Une image est trop lourde (max 300 Ko).')
           return
         }
       }
-      
+
       setImages((prev) => [...prev, ...base64s].slice(0, MAX_PHOTOS))
       e.target.value = ''
     } catch (err) {
-      setError("Erreur lors du traitement des images.")
+      setError('Erreur lors du traitement des images.')
     }
   }
 
@@ -54,7 +55,7 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
   async function handleSubmit(e) {
     e.preventDefault()
     if (!text.trim() && images.length === 0) return
-    if (sending) return 
+    if (sending) return
 
     setError('')
     setSending(true)
@@ -62,7 +63,6 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     const currentText = text
     const currentImages = images
 
-    // Vider l'interface tout de suite
     setText('')
     setImages([])
 
@@ -82,7 +82,6 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
     } catch (err) {
       setText(currentText)
       setImages(currentImages)
-      // On affiche la vraie erreur (ça peut être une erreur de règle Firebase)
       setError("Échec de l'envoi : " + err.message)
     } finally {
       setSending(false)
@@ -90,27 +89,117 @@ export default function PostComposer({ basePath, defaultDurationHours = 24 }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ padding: '10px', background: 'var(--color-bg)', borderTop: '1px solid #ddd', zIndex: 10, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <form
+      onSubmit={handleSubmit}
+      style={{
+        padding: '10px',
+        background: 'var(--color-bg)',
+        borderTop: '1px solid #ddd',
+        zIndex: 10,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '8px'
+      }}
+    >
       {error && <p className="error" style={{ margin: 0 }}>{error}</p>}
-      
+
       {images.length > 0 && (
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8, paddingTop: 4 }}>
           {images.map((img, i) => (
             <div key={i} style={{ position: 'relative', flexShrink: 0 }}>
-              <img src={img} alt="Aperçu" style={{ width: 60, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #ddd' }} />
-              <button type="button" onClick={() => removeImage(i)} style={{ position: 'absolute', top: -6, right: -6, background: 'var(--color-crimson)', color: 'white', border: '2px solid white', borderRadius: '50%', width: 22, height: 22, fontSize: 10, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+              <img
+                src={img}
+                alt="Aperçu"
+                style={{
+                  width: 60,
+                  height: 60,
+                  objectFit: 'cover',
+                  borderRadius: 8,
+                  border: '1px solid #ddd'
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => removeImage(i)}
+                style={{
+                  position: 'absolute',
+                  top: -6,
+                  right: -6,
+                  background: 'var(--color-crimson)',
+                  color: 'white',
+                  border: '2px solid white',
+                  borderRadius: '50%',
+                  width: 22,
+                  height: 22,
+                  fontSize: 10,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                ✕
+              </button>
             </div>
           ))}
         </div>
       )}
 
       <div className="chat-input-bar">
-        <label style={{ cursor: 'pointer', fontSize: 22, color: 'var(--color-teal)', padding: '0 8px', display: 'flex', alignItems: 'center' }}>
+        <label
+          style={{
+            cursor: 'pointer',
+            fontSize: 22,
+            color: 'var(--color-teal)',
+            padding: '0 8px',
+            display: 'flex',
+            alignItems: 'center'
+          }}
+        >
           📷
-          <input type="file" accept="image/*" multiple onChange={handleImagesChange} style={{ display: 'none' }} />
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleImagesChange}
+            style={{ display: 'none' }}
+          />
         </label>
-        <input placeholder={images.length > 0 ? `Envoi de ${images.length} photo(s)...` : "Message..."} value={text} onChange={(e) => setText(e.target.value)} disabled={sending} style={{ flex: 1, padding: '10px 16px', borderRadius: 20, border: '1px solid #ccc', fontSize: 15, outline: 'none' }} />
-        <button type="submit" disabled={sending || (!text.trim() && images.length === 0)} style={{ background: (sending || (!text.trim() && images.length === 0)) ? '#ccc' : 'var(--color-teal-dark)', color: 'white', border: 'none', width: 40, height: 40, borderRadius: '50%', cursor: (sending || (!text.trim() && images.length === 0)) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+
+        <input
+          placeholder={images.length > 0 ? `Envoi de ${images.length} photo(s)...` : 'Message...'}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={sending}
+          style={{
+            flex: 1,
+            padding: '10px 16px',
+            borderRadius: 20,
+            border: '1px solid #ccc',
+            fontSize: 15,
+            outline: 'none'
+          }}
+        />
+
+        <button
+          type="submit"
+          disabled={sending || (!text.trim() && images.length === 0)}
+          style={{
+            background:
+              sending || (!text.trim() && images.length === 0) ? '#ccc' : sendBg,
+            color: 'white',
+            border: 'none',
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            cursor:
+              sending || (!text.trim() && images.length === 0) ? 'not-allowed' : 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 18
+          }}
+        >
           {sending ? '⏳' : '➤'}
         </button>
       </div>

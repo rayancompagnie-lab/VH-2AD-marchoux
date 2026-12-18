@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { findTribu, findStatut } from '../utils/groups'
 import { listenAllPatriarches, getTribuOfPatriarche } from '../utils/patriarches'
 import { isExpired } from '../utils/ttl'
+import { normalizeColors, getRoomGradient, getRoomTextColor } from '../utils/colors'
 import ServiceDirectory from '../components/ServiceDirectory'
 import PostFeed from '../components/PostFeed'
 import PostComposer from '../components/PostComposer'
@@ -41,7 +42,6 @@ export default function Home() {
   const [allBadges, setAllBadges] = useState({})
   const [patriarchesMap, setPatriarchesMap] = useState({})
 
-  // ✅ Données live pour compter les non-lus
   const [rawPosts, setRawPosts] = useState(null)
   const [rawGroupes, setRawGroupes] = useState(null)
 
@@ -75,12 +75,22 @@ export default function Home() {
     return () => window.removeEventListener('online', handleOnline)
   }, [])
 
+  // Écoute les badges en temps réel : si un admin change la couleur, le salon suit
+  useEffect(() => {
+    const unsubBadges = onValue(ref(db, 'badges'), (snap) => {
+      const badgesData = snap.val() || {}
+      setAllBadges(badgesData)
+      idbSet('cache-all-badges', badgesData).catch(() => {})
+    })
+    return () => unsubBadges()
+  }, [])
+
   useEffect(() => {
     const unsub = listenAllPatriarches(setPatriarchesMap)
     return unsub
   }, [])
 
-  // ✅ Écoute posts et groupes pour compter les non-lus
+  // Écoute posts et groupes pour compter les non-lus
   useEffect(() => {
     const unsubPosts = onValue(ref(db, 'posts'), (snap) => {
       setRawPosts(snap.val() || {})
@@ -105,7 +115,14 @@ export default function Home() {
       const count = users.filter((u) => u.tribu === profile.tribu).length
       if (count >= 2) {
         const t = findTribu(profile.tribu)
-        groups.push({ path: `tribu-${profile.tribu}`, label: t ? t.label : profile.tribu })
+        const colors = t?.color ? [t.color] : []
+        groups.push({
+          path: `tribu-${profile.tribu}`,
+          label: t ? t.label : profile.tribu,
+          colors,
+          color: colors[0] || 'var(--color-teal-dark)',
+          isBadge: false
+        })
       }
     }
 
@@ -113,19 +130,32 @@ export default function Home() {
       const count = users.filter((u) => u.statutRelationnel === profile.statutRelationnel).length
       if (count >= 2) {
         const s = findStatut(profile.statutRelationnel)
-        groups.push({ path: `statut-${profile.statutRelationnel}`, label: s ? s.label : profile.statutRelationnel })
+        const colors = s?.color ? [s.color] : []
+        groups.push({
+          path: `statut-${profile.statutRelationnel}`,
+          label: s ? s.label : profile.statutRelationnel,
+          colors,
+          color: colors[0] || 'var(--color-teal-dark)',
+          isBadge: false
+        })
       }
     }
 
+    // Salons de badges : récupère les couleurs du badge
     Object.entries(profile.badges || {}).forEach(([badgeId, hasBadge]) => {
       if (hasBadge !== true) return
       const badgeMeta = allBadges[badgeId]
       if (!badgeMeta || !badgeMeta.name) return
+
       const count = users.filter((u) => u.badges?.[badgeId] === true).length
       if (count >= 2) {
+        const colors = normalizeColors(badgeMeta.colors)
         groups.push({
           path: `badge-${badgeId}`,
-          label: `Salon ${badgeMeta.name}`
+          label: `Salon ${badgeMeta.name}`,
+          colors,
+          color: colors[0] || 'var(--color-teal-dark)',
+          isBadge: true
         })
       }
     })
@@ -154,7 +184,6 @@ export default function Home() {
     ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) ||
     activeGroup !== undefined
 
-  // ✅ Calcul des messages non lus par onglet
   const unreadCounts = useMemo(() => {
     const counts = {}
     if (!user?.uid) return counts
@@ -184,6 +213,13 @@ export default function Home() {
     return counts
   }, [rawPosts, rawGroupes, myGroups, user?.uid])
 
+  const activeGroupColors = activeGroup?.colors || []
+  const activeGroupGradient = getRoomGradient(
+    activeGroupColors,
+    activeGroup?.color || 'var(--color-teal-dark)'
+  )
+  const activeGroupText = getRoomTextColor(activeGroupColors)
+
   return (
     <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
       <header className="topbar">
@@ -209,12 +245,33 @@ export default function Home() {
         {visibleTabs.map((t) => {
           const count = unreadCounts[t] || 0
           const showBadge = count > 0 && tab !== t
+          const grp = myGroups.find((g) => g.label === t)
+          const isCustomGroup = !!grp
+
           return (
             <button
               key={t}
               className={tab === t ? 'tab active' : 'tab'}
               onClick={() => setTab(t)}
+              style={
+                isCustomGroup && tab !== t
+                  ? { borderColor: grp.color || 'var(--color-gold)' }
+                  : undefined
+              }
             >
+              {isCustomGroup && (
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: grp.color || 'var(--color-teal)',
+                    display: 'inline-block',
+                    flexShrink: 0,
+                    boxShadow: tab === t ? '0 0 0 1.5px rgba(255,255,255,0.85)' : 'none'
+                  }}
+                />
+              )}
               {t}
               {showBadge && (
                 <span className="tab-unread-badge">
@@ -289,23 +346,60 @@ export default function Home() {
         {tab === 'Kanegnon' && <KanegnonBoard />}
         {tab === 'Leaman' && <LeamanBoard />}
 
+        {/* Salon : garde la couleur du badge */}
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
-            <div style={{ padding: '16px 16px 0' }}>
-              <h2 style={{ color: 'var(--color-teal-dark)', fontSize: 18, marginBottom: 4 }}>
-                {activeGroup.label}
-              </h2>
-              <p className="muted-small" style={{ marginBottom: 12 }}>
-                Seuls les membres de ce groupe peuvent voir ces messages.
-              </p>
+            <div style={{ padding: '12px 16px 0' }}>
+              <div
+                style={{
+                  background: activeGroupGradient,
+                  padding: '12px 16px',
+                  borderRadius: 14,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.12)'
+                }}
+              >
+                <h2
+                  style={{
+                    color: activeGroupText,
+                    fontSize: 18,
+                    margin: 0,
+                    textShadow:
+                      activeGroupText === '#ffffff'
+                        ? '0 1px 2px rgba(0,0,0,0.3)'
+                        : 'none'
+                  }}
+                >
+                  {activeGroup.label}
+                </h2>
+                <p
+                  style={{
+                    margin: '4px 0 0 0',
+                    fontSize: 12,
+                    color:
+                      activeGroupText === '#ffffff'
+                        ? 'rgba(255,255,255,0.85)'
+                        : 'rgba(0,0,0,0.65)'
+                  }}
+                >
+                  Seuls les membres de ce groupe peuvent voir ces messages.
+                </p>
+              </div>
             </div>
+
             <div style={{ flex: 1, overflow: 'hidden' }}>
               <PostFeed
+                key={activeGroup.path}
                 basePath={`groupes/${activeGroup.path}`}
                 isBadgeGroup={activeGroup.path.startsWith('badge-')}
+                roomColors={activeGroupColors}
               />
             </div>
-            <PostComposer basePath={`groupes/${activeGroup.path}`} defaultDurationHours={168} />
+
+            <PostComposer
+              basePath={`groupes/${activeGroup.path}`}
+              defaultDurationHours={168}
+              roomColors={activeGroupColors}
+            />
           </div>
         )}
       </main>
