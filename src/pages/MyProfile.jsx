@@ -9,6 +9,7 @@ import { listenAllPatriarches, getTitreResponsable } from '../utils/patriarches'
 import {
   subscribeToPush,
   unsubscribeFromPush,
+  syncExistingSubscription,
   getPermissionStatus,
   hasActiveSubscription,
   isPushSupported,
@@ -41,7 +42,6 @@ export default function MyProfile() {
   const [sending, setSending] = useState(false)
   const [stats, setStats] = useState(null)
 
-  // ─── Notifications ───
   const [notifStatus, setNotifStatus] = useState('default')
   const [notifBusy, setNotifBusy] = useState(false)
   const [notifMessage, setNotifMessage] = useState('')
@@ -83,23 +83,30 @@ export default function MyProfile() {
     return () => { unsubC(); unsubA() }
   }, [profile?.tribu, user?.uid])
 
-  // Vérifie l'état des notifications au chargement
+  // ✅ Vérification + synchronisation automatique au chargement
   useEffect(() => {
-    async function check() {
+    async function checkAndSync() {
+      if (!user?.uid) return
       if (!isPushSupported()) {
         setNotifStatus('unsupported')
         return
       }
+
       const perm = getPermissionStatus()
       if (perm === 'granted') {
         const active = await hasActiveSubscription()
-        setNotifStatus(active ? 'active' : 'granted_no_sub')
+        if (active) {
+          setNotifStatus('active')
+          await syncExistingSubscription(user.uid)
+        } else {
+          setNotifStatus('granted_no_sub')
+        }
       } else {
         setNotifStatus(perm)
       }
     }
-    check()
-  }, [])
+    checkAndSync()
+  }, [user?.uid])
 
   async function handleEnableNotifications() {
     setNotifBusy(true)
@@ -179,8 +186,6 @@ export default function MyProfile() {
   const premium = !!profile.premium || profile.role === 'admin'
   const tribu = findTribu(profile.tribu)
   const statut = findStatut(profile.statutRelationnel)
-
-  // Message spécifique iOS
   const iosNotInstalled = isIOS() && !isStandalone()
 
   return (

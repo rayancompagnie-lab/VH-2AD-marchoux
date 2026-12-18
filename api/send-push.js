@@ -2,10 +2,26 @@ import webpush from 'web-push'
 
 const VAPID_PUBLIC = process.env.VITE_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY
-const VAPID_EMAIL = process.env.VAPID_EMAIL || 'mailto:contact@vh-2ad-marchoux.vercel.app'
+const VAPID_EMAIL = process.env.VAPID_EMAIL || 'mailto:rayan.compagnie@gmail.com'
+const DB_URL =
+  process.env.VITE_FIREBASE_DATABASE_URL ||
+  process.env.FIREBASE_DATABASE_URL ||
+  'https://vase-d-honneur-2ad-default-rtdb.europe-west1.firebasedatabase.app'
 
 if (VAPID_PUBLIC && VAPID_PRIVATE) {
   webpush.setVapidDetails(VAPID_EMAIL, VAPID_PUBLIC, VAPID_PRIVATE)
+}
+
+function labelForPath(basePath) {
+  if (!basePath) return "Vases d'Honneur"
+  if (basePath === 'posts/communion') return 'Communion Fraternelle'
+  if (basePath === 'posts/culte') return 'Actualités'
+  if (basePath === 'posts/travail') return 'Infos travail'
+  if (basePath === 'groupes/kanegnon') return 'Kanegnon'
+  if (basePath === 'groupes/leaman') return 'Leaman'
+  if (basePath.startsWith('groupes/tribu-')) return 'Tribu'
+  if (basePath.startsWith('groupes/badge-')) return 'Salon Badge'
+  return 'Groupe'
 }
 
 export default async function handler(req, res) {
@@ -15,65 +31,76 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Clés VAPID manquantes côté serveur.' })
   }
 
-  const { subscriptions, title, body, url } = req.body || {}
+  const authHeader = req.headers.authorization || ''
+  const idToken = authHeader.replace('Bearer ', '').trim()
 
-  if (!title || !body) {
-    return res.status(400).json({ error: 'title et body obligatoires.' })
+  if (!idToken) {
+    return res.status(401).json({ error: 'Token utilisateur manquant.' })
   }
 
-  let targets = []
+  const { basePath, senderUid, authorName, content, type } = req.body || {}
 
-  if (Array.isArray(subscriptions) && subscriptions.length > 0) {
-    targets = subscriptions
-  } else if (req.body?.targetUid || req.body?.all) {
-    // Utilise Firebase REST API (si règles permettent admin) ou Admin SDK si dispo
-    try {
-      const adminModule = await import('firebase-admin')
-      const admin = adminModule.default || adminModule
-
-      if (!admin.apps.length) {
-        const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccount),
-          databaseURL: process.env.FIREBASE_DATABASE_URL
-        })
-      }
-
-      const db = admin.database()
-      let usersData = {}
-
-      if (req.body.targetUid) {
-        const snap = await db.ref(`users/${req.body.targetUid}/pushSubscriptions`).once('value')
-        const subs = snap.val() || {}
-        targets = Object.values(subs)
-      } else if (req.body.all) {
-        const snap = await db.ref('users').once('value')
-        usersData = snap.val() || {}
-        Object.values(usersData).forEach((u) => {
-          if (u.pushSubscriptions) {
-            targets.push(...Object.values(u.pushSubscriptions))
-          }
-        })
-      }
-    } catch (err) {
-      return res.status(500).json({
-        error: "Impossible de lire Firebase côté serveur : " + err.message
-      })
+  try {
+    // Lecture de tous les utilisateurs via REST API avec l'ID token (autorisé par "users/.read": "auth != null")
+    const url = `${DB_URL}/users.json?auth=${encodeURIComponent(idToken)}`
+    const resp = await fetch(url)
+    if (!resp.ok) {
+      const txt = await resp.text()
+      return res.status(500).json({ error: `Lecture Firebase impossible (${resp.status}): ${txt}` })
     }
+
+    const users = (await resp.json()) || {}
+
+    const targets = []
+    const seenEndpoints = new Set()
+
+    for (const [uid, u] of Object.entries(users)) {
+      if (!u || typeof u !== 'object') continue
+      if (senderUid && uid === senderUid) continue // ✅ Ne notifie pas l'expéditeur
+
+      const subs = u.pushSubscriptions || {}
+      for (const [subKey, sub] of Object.entries(subs)) {
+        if (!sub || !sub.endpoint) continue
+        if (seenEndpoints.has(sub.endpoint)) continue
+        seenEndpoints.add(sub.endpoint)
+        targets.push({ sub, uid, subKey })
+      }
+    }
+
+    if (targets.length === 0) {
+      return res.status(200).json({ success: true, sent: 0, failed: 0, info: 'Aucun abonnement trouvé.' })
+    }
+
+    const groupLabel = labelForPath(basePath)
+    const bodyText =
+      type === 'image'
+        ? `📷 Photo envoyée par ${authorName || 'un membre'}`
+        : `${authorName || 'Un membre'}: ${(content || '').slice(0, 120)}`
+
+    const payload = JSON.stringify({
+      title: `${groupLabel}`,
+      body: bodyText,
+      url: '/'
+    })
+
+    const results = await Promise.allSettled(
+      targets.map(({ sub }) => webpush.sendNotification(sub, payload))
+    )
+
+    let sent = 0
+    let failed = 0
+
+    results.forEach((r) => {
+      if (r.status === 'fulfilled') sent++
+      else {
+        failed++
+        console.warn('Échec push:', r.reason?.statusCode, r.reason?.body || r.reason?.message)
+      }
+    })
+
+    return res.status(200).json({ success: true, sent, failed, total: targets.length })
+  } catch (err) {
+    console.error('Erreur send-push:', err)
+    return res.status(500).json({ error: err.message })
   }
-
-  if (targets.length === 0) {
-    return res.status(200).json({ success: true, sent: 0 })
-  }
-
-  const payload = JSON.stringify({ title, body, url: url || '/' })
-
-  const results = await Promise.allSettled(
-    targets.map((sub) => webpush.sendNotification(sub, payload))
-  )
-
-  const sent = results.filter((r) => r.status === 'fulfilled').length
-  const failed = results.length - sent
-
-  return res.status(200).json({ success: true, sent, failed })
 }

@@ -8,25 +8,23 @@ const URLS_TO_CACHE = [
   '/icon-512.png'
 ]
 
-// Installation
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(URLS_TO_CACHE).catch(() => {}))
   )
 })
 
-// Activation
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((names) =>
-      Promise.all(
-        names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n))
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)))
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   )
 })
 
-// Fetch
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
@@ -53,7 +51,7 @@ self.addEventListener('fetch', (event) => {
   )
 })
 
-// ─── NOTIFICATIONS PUSH ───
+// ─── PUSH NOTIFICATIONS ───
 self.addEventListener('push', (event) => {
   let data = {}
   try {
@@ -93,7 +91,6 @@ self.addEventListener('notificationclick', (event) => {
   )
 })
 
-// Force activation depuis le client
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting()
