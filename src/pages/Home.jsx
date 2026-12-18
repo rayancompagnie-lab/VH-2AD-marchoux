@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { get, ref } from 'firebase/database'
+import { get, ref, onValue } from 'firebase/database'
 import { get as idbGet, set as idbSet } from 'idb-keyval'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 import { findTribu, findStatut } from '../utils/groups'
 import { listenAllPatriarches, getTribuOfPatriarche } from '../utils/patriarches'
+import { isExpired } from '../utils/ttl'
 import ServiceDirectory from '../components/ServiceDirectory'
 import PostFeed from '../components/PostFeed'
 import PostComposer from '../components/PostComposer'
@@ -39,6 +40,10 @@ export default function Home() {
   const [allUsers, setAllUsers] = useState({})
   const [allBadges, setAllBadges] = useState({})
   const [patriarchesMap, setPatriarchesMap] = useState({})
+
+  // ✅ Données live pour compter les non-lus
+  const [rawPosts, setRawPosts] = useState(null)
+  const [rawGroupes, setRawGroupes] = useState(null)
 
   useEffect(() => {
     async function loadData() {
@@ -75,6 +80,20 @@ export default function Home() {
     return unsub
   }, [])
 
+  // ✅ Écoute posts et groupes pour compter les non-lus
+  useEffect(() => {
+    const unsubPosts = onValue(ref(db, 'posts'), (snap) => {
+      setRawPosts(snap.val() || {})
+    })
+    const unsubGroupes = onValue(ref(db, 'groupes'), (snap) => {
+      setRawGroupes(snap.val() || {})
+    })
+    return () => {
+      unsubPosts()
+      unsubGroupes()
+    }
+  }, [])
+
   const amIPatriarche = !!getTribuOfPatriarche(user?.uid, patriarchesMap)
 
   const myGroups = useMemo(() => {
@@ -82,7 +101,6 @@ export default function Home() {
     const users = Object.values(allUsers)
     const groups = []
 
-    // Groupe Tribu
     if (profile.tribu) {
       const count = users.filter((u) => u.tribu === profile.tribu).length
       if (count >= 2) {
@@ -91,7 +109,6 @@ export default function Home() {
       }
     }
 
-    // Groupe Statut
     if (profile.statutRelationnel) {
       const count = users.filter((u) => u.statutRelationnel === profile.statutRelationnel).length
       if (count >= 2) {
@@ -100,12 +117,10 @@ export default function Home() {
       }
     }
 
-    // ✅ Groupes de Badges : on ignore les badges supprimés / fantômes
     Object.entries(profile.badges || {}).forEach(([badgeId, hasBadge]) => {
       if (hasBadge !== true) return
       const badgeMeta = allBadges[badgeId]
       if (!badgeMeta || !badgeMeta.name) return
-
       const count = users.filter((u) => u.badges?.[badgeId] === true).length
       if (count >= 2) {
         groups.push({
@@ -127,7 +142,6 @@ export default function Home() {
     ...myGroups.map((g) => g.label)
   ]
 
-  // ✅ Si l’onglet courant n’existe plus (ex: badge supprimé), on revient à l’accueil
   useEffect(() => {
     if (!visibleTabs.includes(tab)) {
       setTab('Communion Fraternelle')
@@ -139,6 +153,36 @@ export default function Home() {
   const isChatTab =
     ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) ||
     activeGroup !== undefined
+
+  // ✅ Calcul des messages non lus par onglet
+  const unreadCounts = useMemo(() => {
+    const counts = {}
+    if (!user?.uid) return counts
+
+    const countUnread = (nodeData) => {
+      if (!nodeData || typeof nodeData !== 'object') return 0
+      let total = 0
+      Object.values(nodeData).forEach((post) => {
+        if (!post || typeof post !== 'object') return
+        if (isExpired(post)) return
+        if (post.authorUid === user.uid) return
+        if (!post.readBy || !post.readBy[user.uid]) total++
+      })
+      return total
+    }
+
+    counts['Communion Fraternelle'] = countUnread(rawPosts?.communion)
+    counts['Actualités'] = countUnread(rawPosts?.culte)
+    counts['Infos travail'] = countUnread(rawPosts?.travail)
+    counts['Kanegnon'] = countUnread(rawGroupes?.kanegnon)
+    counts['Leaman'] = countUnread(rawGroupes?.leaman)
+
+    myGroups.forEach((g) => {
+      counts[g.label] = countUnread(rawGroupes?.[g.path])
+    })
+
+    return counts
+  }, [rawPosts, rawGroupes, myGroups, user?.uid])
 
   return (
     <div className="home" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
@@ -162,11 +206,24 @@ export default function Home() {
       {offline && <div className="offline-banner">📵 Mode hors ligne</div>}
 
       <nav className="tabs">
-        {visibleTabs.map((t) => (
-          <button key={t} className={tab === t ? 'tab active' : 'tab'} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
+        {visibleTabs.map((t) => {
+          const count = unreadCounts[t] || 0
+          const showBadge = count > 0 && tab !== t
+          return (
+            <button
+              key={t}
+              className={tab === t ? 'tab active' : 'tab'}
+              onClick={() => setTab(t)}
+            >
+              {t}
+              {showBadge && (
+                <span className="tab-unread-badge">
+                  {count > 99 ? '99+' : count}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </nav>
 
       <main
@@ -179,7 +236,6 @@ export default function Home() {
           padding: isChatTab ? 0 : '16px'
         }}
       >
-        {/* --- ONGLETS CLASSIQUES --- */}
         {!isChatTab && (
           <div style={{ paddingBottom: '60px' }}>
             {tab === 'Direct' && <DirectAudio />}
@@ -194,7 +250,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- COMMUNION FRATERNELLE --- */}
         {tab === 'Communion Fraternelle' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -207,7 +262,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- ACTUALITÉS --- */}
         {tab === 'Actualités' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -220,7 +274,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- INFOS TRAVAIL --- */}
         {tab === 'Infos travail' && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
@@ -233,11 +286,9 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- KANEGNON / LEAMAN --- */}
         {tab === 'Kanegnon' && <KanegnonBoard />}
         {tab === 'Leaman' && <LeamanBoard />}
 
-        {/* --- GROUPES & BADGES --- */}
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '16px 16px 0' }}>
