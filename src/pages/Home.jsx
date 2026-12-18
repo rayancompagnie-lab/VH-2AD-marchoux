@@ -23,15 +23,12 @@ import MyProfile from './MyProfile'
 import Attendance from './Attendance'
 import AttendanceReport from '../components/AttendanceReport'
 
-const BASE_TABS = [
-  'Communion Fraternelle',
-  'Direct',
+const OTHER_BASE_TABS = [
   'Actualités',
   'Bible',
   'Témoignages',
   'Mon profil',
   'Infos travail',
-  'Marché',
   'Service'
 ]
 
@@ -44,6 +41,7 @@ export default function Home() {
 
   const [rawPosts, setRawPosts] = useState(null)
   const [rawGroupes, setRawGroupes] = useState(null)
+  const [liveData, setLiveData] = useState(null)
 
   useEffect(() => {
     async function loadData() {
@@ -75,7 +73,6 @@ export default function Home() {
     return () => window.removeEventListener('online', handleOnline)
   }, [])
 
-  // Écoute les badges en temps réel : si un admin change la couleur, le salon suit
   useEffect(() => {
     const unsubBadges = onValue(ref(db, 'badges'), (snap) => {
       const badgesData = snap.val() || {}
@@ -90,7 +87,7 @@ export default function Home() {
     return unsub
   }, [])
 
-  // Écoute posts et groupes pour compter les non-lus
+  // Écoute posts, groupes et direct pour trier les onglets selon l'activité
   useEffect(() => {
     const unsubPosts = onValue(ref(db, 'posts'), (snap) => {
       setRawPosts(snap.val() || {})
@@ -98,13 +95,18 @@ export default function Home() {
     const unsubGroupes = onValue(ref(db, 'groupes'), (snap) => {
       setRawGroupes(snap.val() || {})
     })
+    const unsubLive = onValue(ref(db, 'live/direct'), (snap) => {
+      setLiveData(snap.val())
+    })
     return () => {
       unsubPosts()
       unsubGroupes()
+      unsubLive()
     }
   }, [])
 
   const amIPatriarche = !!getTribuOfPatriarche(user?.uid, patriarchesMap)
+  const isLive = !!liveData?.active
 
   const myGroups = useMemo(() => {
     if (!profile) return []
@@ -141,7 +143,6 @@ export default function Home() {
       }
     }
 
-    // Salons de badges : récupère les couleurs du badge
     Object.entries(profile.badges || {}).forEach(([badgeId, hasBadge]) => {
       if (hasBadge !== true) return
       const badgeMeta = allBadges[badgeId]
@@ -163,20 +164,86 @@ export default function Home() {
     return groups
   }, [profile, allUsers, allBadges])
 
-  const visibleTabs = [
-    ...BASE_TABS,
-    ...(isAdmin || amIPatriarche ? ['Présence'] : []),
-    ...(isAdmin ? ['Rapport de présence', 'Administration'] : []),
-    ...(profile?.sexe === 'femme' ? ['Leaman'] : []),
-    ...(profile?.sexe === 'homme' ? ['Kanegnon'] : []),
-    ...myGroups.map((g) => g.label)
-  ]
+  // Tous les onglets autorisés (hors Communion, Marché, Direct qui sont gérés à part)
+  const allowedOtherTabs = useMemo(() => {
+    const list = [...OTHER_BASE_TABS]
+
+    if (isAdmin || amIPatriarche) list.push('Présence')
+    if (isAdmin) list.push('Rapport de présence', 'Administration')
+    if (profile?.sexe === 'femme') list.push('Leaman')
+    if (profile?.sexe === 'homme') list.push('Kanegnon')
+
+    myGroups.forEach((g) => {
+      if (!list.includes(g.label)) list.push(g.label)
+    })
+
+    return list
+  }, [isAdmin, amIPatriarche, profile?.sexe, myGroups])
+
+  // Calcule la date du dernier message par onglet (pour trier par activité récente)
+  const activityByTab = useMemo(() => {
+    const map = {}
+
+    const getMaxCreatedAt = (node) => {
+      if (!node || typeof node !== 'object') return 0
+      let max = 0
+      Object.values(node).forEach((post) => {
+        if (!post || typeof post !== 'object') return
+        if (isExpired(post)) return
+        if (typeof post.createdAt === 'number' && post.createdAt > max) {
+          max = post.createdAt
+        }
+      })
+      return max
+    }
+
+    map['Actualités'] = getMaxCreatedAt(rawPosts?.culte)
+    map['Infos travail'] = getMaxCreatedAt(rawPosts?.travail)
+    map['Kanegnon'] = getMaxCreatedAt(rawGroupes?.kanegnon)
+    map['Leaman'] = getMaxCreatedAt(rawGroupes?.leaman)
+
+    myGroups.forEach((g) => {
+      map[g.label] = getMaxCreatedAt(rawGroupes?.[g.path])
+    })
+
+    return map
+  }, [rawPosts, rawGroupes, myGroups])
+
+  // Trie les onglets restants selon l'activité la plus récente
+  const sortedOtherTabs = useMemo(() => {
+    const withIndex = allowedOtherTabs.map((label, idx) => ({
+      label,
+      idx,
+      ts: activityByTab[label] || 0
+    }))
+
+    withIndex.sort((a, b) => {
+      if (b.ts !== a.ts) return b.ts - a.ts
+      return a.idx - b.idx
+    })
+
+    return withIndex.map((x) => x.label)
+  }, [allowedOtherTabs, activityByTab])
+
+  // Ordre final : Communion, Marché, Direct (si autorisé), puis le reste trié
+  const orderedTabs = useMemo(() => {
+    const list = ['Communion Fraternelle', 'Marché']
+
+    const canSeeDirect = isAdmin || isLive
+    if (canSeeDirect) list.push('Direct')
+
+    sortedOtherTabs.forEach((t) => {
+      if (!list.includes(t)) list.push(t)
+    })
+
+    return list
+  }, [isAdmin, isLive, sortedOtherTabs])
 
   useEffect(() => {
-    if (!visibleTabs.includes(tab)) {
+    if (!orderedTabs.includes(tab)) {
       setTab('Communion Fraternelle')
     }
-  }, [visibleTabs, tab])
+  }, [orderedTabs, tab])
 
   const activeGroup = myGroups.find((g) => g.label === tab)
 
@@ -184,6 +251,7 @@ export default function Home() {
     ['Communion Fraternelle', 'Actualités', 'Infos travail', 'Kanegnon', 'Leaman'].includes(tab) ||
     activeGroup !== undefined
 
+  // Compteur de non-lus par onglet
   const unreadCounts = useMemo(() => {
     const counts = {}
     if (!user?.uid) return counts
@@ -242,22 +310,35 @@ export default function Home() {
       {offline && <div className="offline-banner">📵 Mode hors ligne</div>}
 
       <nav className="tabs">
-        {visibleTabs.map((t) => {
+        {orderedTabs.map((t) => {
           const count = unreadCounts[t] || 0
           const showBadge = count > 0 && tab !== t
           const grp = myGroups.find((g) => g.label === t)
           const isCustomGroup = !!grp
+          const isDirect = t === 'Direct'
+
+          // Style spécial rouge pour Direct
+          let style = undefined
+          if (isDirect) {
+            style = {
+              background:
+                tab === t
+                  ? 'linear-gradient(120deg, #8f0e2e, #6e0a22)'
+                  : 'linear-gradient(120deg, var(--color-crimson), var(--color-crimson-dark))',
+              color: '#fff',
+              borderColor: 'var(--color-crimson-dark)',
+              boxShadow: isLive ? '0 0 0 3px rgba(179,18,58,0.3)' : '0 2px 8px rgba(179,18,58,0.35)'
+            }
+          } else if (isCustomGroup && tab !== t) {
+            style = { borderColor: grp.color || 'var(--color-gold)' }
+          }
 
           return (
             <button
               key={t}
               className={tab === t ? 'tab active' : 'tab'}
               onClick={() => setTab(t)}
-              style={
-                isCustomGroup && tab !== t
-                  ? { borderColor: grp.color || 'var(--color-gold)' }
-                  : undefined
-              }
+              style={style}
             >
               {isCustomGroup && (
                 <span
@@ -272,6 +353,7 @@ export default function Home() {
                   }}
                 />
               )}
+              {isDirect && isLive ? '🔴 ' : ''}
               {t}
               {showBadge && (
                 <span className="tab-unread-badge">
@@ -346,7 +428,6 @@ export default function Home() {
         {tab === 'Kanegnon' && <KanegnonBoard />}
         {tab === 'Leaman' && <LeamanBoard />}
 
-        {/* Salon : garde la couleur du badge */}
         {activeGroup && (
           <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
             <div style={{ padding: '12px 16px 0' }}>
