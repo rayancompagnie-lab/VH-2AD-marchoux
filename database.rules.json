@@ -178,6 +178,16 @@
           ".validate": "newData.hasChildren(['uid', 'name', 'joinedAt']) || newData.val() === null"
         }
       },
+      "chat": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('live').child('direct').child('hostUid').val() === auth.uid",
+        "$msgId": {
+          ".write": "auth != null && (!data.exists() ? newData.child('authorUid').val() === auth.uid : data.child('authorUid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['authorUid', 'authorName', 'content', 'createdAt'])",
+          "authorUid": { ".validate": "newData.val() === auth.uid" },
+          "content": { ".validate": "newData.isString() && newData.val().length <= 500" }
+        }
+      },
       "historique": {
         ".read": "auth != null",
         ".write": "auth != null",
