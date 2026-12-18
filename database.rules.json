@@ -98,6 +98,14 @@
           ".write": "auth != null && auth.uid === $uid",
           "$verseKey": { ".validate": "newData.isString() || newData.val() === null" }
         },
+        "pushSubscriptions": {
+          ".write": "auth != null && auth.uid === $uid",
+          "$subKey": {
+            ".validate": "newData.hasChildren(['endpoint', 'keys'])",
+            "endpoint": { ".validate": "newData.isString()" },
+            "keys": { ".validate": "newData.hasChildren(['p256dh', 'auth'])" }
+          }
+        },
         "$other": { ".validate": false }
       }
     },

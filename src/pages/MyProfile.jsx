@@ -6,13 +6,22 @@ import { normalizeIvorianPhone } from '../utils/phone'
 import { findTribu, findStatut, TRIBUS } from '../utils/groups'
 import { memberStats } from '../utils/attendance'
 import { listenAllPatriarches, getTitreResponsable } from '../utils/patriarches'
+import {
+  subscribeToPush,
+  unsubscribeFromPush,
+  getPermissionStatus,
+  hasActiveSubscription,
+  isPushSupported,
+  isIOS,
+  isStandalone
+} from '../utils/notifications'
 import PremiumBadge from '../components/PremiumBadge'
 import Avatar from '../components/Avatar'
 import AvatarPicker from '../components/AvatarPicker'
 
 export default function MyProfile() {
   const { user, profile, logout } = useAuth()
-  
+
   const [form, setForm] = useState({
     avatarId: profile?.avatarId || '',
     titre: profile?.titre || '',
@@ -31,6 +40,12 @@ export default function MyProfile() {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const [stats, setStats] = useState(null)
+
+  // ─── Notifications ───
+  const [notifStatus, setNotifStatus] = useState('default')
+  const [notifBusy, setNotifBusy] = useState(false)
+  const [notifMessage, setNotifMessage] = useState('')
+  const [notifError, setNotifError] = useState('')
 
   useEffect(() => {
     const unsub = listenAllPatriarches(setPatriarchesMap)
@@ -67,6 +82,54 @@ export default function MyProfile() {
     })
     return () => { unsubC(); unsubA() }
   }, [profile?.tribu, user?.uid])
+
+  // Vérifie l'état des notifications au chargement
+  useEffect(() => {
+    async function check() {
+      if (!isPushSupported()) {
+        setNotifStatus('unsupported')
+        return
+      }
+      const perm = getPermissionStatus()
+      if (perm === 'granted') {
+        const active = await hasActiveSubscription()
+        setNotifStatus(active ? 'active' : 'granted_no_sub')
+      } else {
+        setNotifStatus(perm)
+      }
+    }
+    check()
+  }, [])
+
+  async function handleEnableNotifications() {
+    setNotifBusy(true)
+    setNotifError('')
+    setNotifMessage('')
+    try {
+      await subscribeToPush(user.uid)
+      setNotifStatus('active')
+      setNotifMessage('✅ Notifications activées sur cet appareil.')
+    } catch (err) {
+      setNotifError(err.message)
+    } finally {
+      setNotifBusy(false)
+    }
+  }
+
+  async function handleDisableNotifications() {
+    setNotifBusy(true)
+    setNotifError('')
+    setNotifMessage('')
+    try {
+      await unsubscribeFromPush(user.uid)
+      setNotifStatus('default')
+      setNotifMessage('Notifications désactivées.')
+    } catch (err) {
+      setNotifError(err.message)
+    } finally {
+      setNotifBusy(false)
+    }
+  }
 
   function updateField(field, value) {
     setForm((f) => ({ ...f, [field]: value }))
@@ -117,16 +180,19 @@ export default function MyProfile() {
   const tribu = findTribu(profile.tribu)
   const statut = findStatut(profile.statutRelationnel)
 
+  // Message spécifique iOS
+  const iosNotInstalled = isIOS() && !isStandalone()
+
   return (
     <div className="my-profile">
       <h2>Mon profil</h2>
-      
+
       <div className="profile-summary">
         <Avatar avatarId={form.avatarId || profile.avatarId} size={84} name={profile.prenom} />
         <p><strong>{profile.prenom} {profile.nom}</strong></p>
         <p className="muted">{profile.email}</p>
         <p className="muted">{profile.sexe === 'femme' ? '🌸 Femme' : profile.sexe === 'homme' ? '🛡️ Homme' : '—'}</p>
-        
+
         <div className="badges" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           <PremiumBadge show={premium} canRequest={!premium} name={`${profile.prenom} ${profile.nom}`} />
           <PremiumBadge roleTitre={myRole} />
@@ -140,6 +206,81 @@ export default function MyProfile() {
             <p style={{ margin: '4px 0 0 0' }}>✅ {stats.presents} / {stats.total} {stats.absents > 0 && <>— ❌ {stats.absents}</>}</p>
           </div>
         )}
+      </div>
+
+      {/* ─── SECTION NOTIFICATIONS ─── */}
+      <div style={{
+        background: '#fdfcf9',
+        border: '1px solid #ddd6c8',
+        borderRadius: 12,
+        padding: 16,
+        marginBottom: 20
+      }}>
+        <h3 style={{ margin: '0 0 10px 0', fontSize: 16, color: 'var(--color-teal-dark)' }}>
+          🔔 Notifications
+        </h3>
+
+        {notifStatus === 'unsupported' && (
+          <p className="muted-small">
+            Les notifications ne sont pas supportées sur ce navigateur.
+          </p>
+        )}
+
+        {iosNotInstalled && notifStatus !== 'unsupported' && (
+          <div style={{ background: '#fff3cd', padding: 10, borderRadius: 8, marginBottom: 10, fontSize: 13 }}>
+            Sur iPhone, ajoute d'abord l'application à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvre-la depuis cette icône pour activer les notifications.
+          </div>
+        )}
+
+        {notifStatus === 'denied' && (
+          <p className="error">
+            Tu as refusé les notifications. Active-les dans les réglages du navigateur / téléphone.
+          </p>
+        )}
+
+        {notifStatus === 'active' && (
+          <>
+            <p className="success">✅ Notifications activées sur cet appareil.</p>
+            <button
+              type="button"
+              onClick={handleDisableNotifications}
+              disabled={notifBusy}
+              style={{
+                background: 'var(--color-crimson-dark)',
+                color: 'white',
+                border: 'none',
+                padding: '10px 16px',
+                borderRadius: 8,
+                fontWeight: 'bold',
+                cursor: 'pointer'
+              }}
+            >
+              {notifBusy ? '...' : 'Désactiver les notifications'}
+            </button>
+          </>
+        )}
+
+        {(notifStatus === 'default' || notifStatus === 'granted_no_sub') && !iosNotInstalled && (
+          <button
+            type="button"
+            onClick={handleEnableNotifications}
+            disabled={notifBusy}
+            style={{
+              background: 'linear-gradient(120deg, var(--color-teal-dark), var(--color-teal))',
+              color: 'white',
+              border: 'none',
+              padding: '11px 18px',
+              borderRadius: 8,
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}
+          >
+            {notifBusy ? 'Activation...' : '🔔 Activer les notifications'}
+          </button>
+        )}
+
+        {notifMessage && <p className="success" style={{ marginTop: 8 }}>{notifMessage}</p>}
+        {notifError && <p className="error" style={{ marginTop: 8 }}>{notifError}</p>}
       </div>
 
       <form onSubmit={handleSubmit} className="auth-form profile-form">
